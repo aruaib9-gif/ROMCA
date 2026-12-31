@@ -7,7 +7,7 @@ import { saveRecord, updateRecord } from "./records.js";
 
 export const useGame = create(() => ({
   screen: "menu", mode: "training", scenarioId: "free", sim: null, v: 0, panel: null, paused: false, muted: false,
-  circuit: null, notice: null, recordId: null, taskId: null, near: null, locked: false,
+  circuit: null, notice: null, recordId: null, taskId: null, near: null, mate: "ngozi", locked: false,
 }));
 const set = useGame.setState;
 const get = useGame.getState;

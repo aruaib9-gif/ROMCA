@@ -6,7 +6,7 @@ import { READING_SECS } from "../scenarios/index.js";
 import { drawTrace, ecgAt, readings } from "../monitor.js";
 import { beep, unlockSound } from "../sound.js";
 import { DrugPanel, PatientPanel, TaskPanel, TeamPanel } from "./Panels.jsx";
-import { goTo, keys, look, use } from "../controls.js";
+import { goTo, keys, look, touch, use } from "../controls.js";
 
 export function Briefing() {
   const sim = useGame((g) => g.sim);
@@ -25,7 +25,7 @@ export function Briefing() {
         <p className="kicker">{circuit ? `Station ${circuit.i + 1} of ${circuit.stations.length}` : s.domain}</p>
         <h1>{s.unscored ? s.title : `${s.code}: ${s.title}`}</h1>
         <p className="lead">{s.handover}</p>
-        {!s.tasksOnly && <p className="keys">Move with W A S D or the arrow keys. Click the room to look around. Press E to use what you are facing, P for the patient, T for the team, M for medicines.</p>}
+        {!s.tasksOnly && <p className="keys">{touch() ? "Drag the room to look around and use the arrows to walk. Tap the patient, a teammate or the drug trolley to use them, or use the buttons at the bottom." : "Move with W A S D or the arrow keys. Click the room to look around. Press E to use what you are facing, P for the patient, T for the team, M for medicines."}</p>}
         <div className="row">
           {!circuit && <button className="btn quiet" onClick={goMenu}>Back</button>}
           <button className="btn main" autoFocus onClick={() => { unlockSound(); begin(); }}>{circuit ? "Start now" : "Begin"}</button>
@@ -85,7 +85,7 @@ export function Play() {
   const [ending, setEnding] = useState(false);
   const training = mode === "training";
   const stage = useRef();
-  const joy = navigator.maxTouchPoints > 0;
+  const joy = touch();
 
   useEffect(() => {
     const down = (e) => {
@@ -113,10 +113,17 @@ export function Play() {
 
   // Look: pointer lock where it exists, dragging everywhere else.
   const drag = useRef(null);
+  const press = useRef(null); // a touch that has not moved is a tap on something
+  const onUp = (e) => {
+    const p = press.current;
+    if (p && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 14) goTo.tap = [e.clientX, e.clientY];
+    drag.current = press.current = null;
+  };
   const onDown = (e) => {
     unlockSound();
     if (document.pointerLockElement) { use(useGame.getState().near); return; }
     drag.current = [e.clientX, e.clientY];
+    press.current = e.pointerType === "mouse" ? null : [e.clientX, e.clientY];
     if (e.pointerType === "mouse") { try { stage.current.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
   };
   const onMove = (e) => {
@@ -127,6 +134,7 @@ export function Play() {
     drag.current = [e.clientX, e.clientY];
   };
 
+  if (!s) return null;
   const sc = s.scenario;
   const Panel = panel && PANELS[panel];
   const next = training ? nextItem(s) : null;
@@ -134,7 +142,7 @@ export function Play() {
   const hold = (code) => ({ onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); keys.add(code); }, onPointerUp: () => keys.delete(code), onPointerCancel: () => keys.delete(code) });
   return (
     <div className={`play${panel ? " has-panel" : ""}`}>
-      <div className="stage" ref={stage} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }} />
+      <div className="stage" ref={stage} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = press.current = null; }} onPointerLeave={() => { drag.current = null; }} />
       <header className="hud">
         <div className="hud-title"><span className={`chip ${mode}`}>{training ? "Training" : circuit ? `Station ${circuit.i + 1} of ${circuit.stations.length}` : "Assessment"}</span><strong>{sc.unscored ? sc.title : `${sc.code}: ${sc.title}`}</strong></div>
         {!sc.tasksOnly && <Vitals s={s} />}
@@ -147,10 +155,10 @@ export function Play() {
 
       {!panel && !paused && <>
         <div className="dot" />
-        {near && <div className="prompt"><kbd>E</kbd> {near.label}</div>}
+        {near && <button className="prompt" onClick={() => use(near)}>{!joy && <kbd>E</kbd>} {near.label}</button>}
         {training && !sc.unscored && next && <aside className="hint"><small>Next step</small>{next.text}</aside>}
         {training && sc.unscored && <aside className="hint"><small>Try these</small><ul>{sc.checklist.map((c) => <li key={c.id} className={s.met[c.id] !== undefined ? "done" : ""}>{c.text}</li>)}</ul></aside>}
-        {joy && <div className="pad" aria-label="Move"><button {...hold("KeyW")} aria-label="Forward">▲</button><button {...hold("KeyA")} aria-label="Left">◀</button><button {...hold("KeyS")} aria-label="Back">▼</button><button {...hold("KeyD")} aria-label="Right">▶</button></div>}
+        {joy && <div className="pad" aria-label="Move" onContextMenu={(e) => e.preventDefault()}><button {...hold("KeyW")} aria-label="Forward">▲</button><button {...hold("KeyA")} aria-label="Left">◀</button><button {...hold("KeyS")} aria-label="Back">▼</button><button {...hold("KeyD")} aria-label="Right">▶</button></div>}
       </>}
       {Panel && !paused && <Panel s={s} training={training} notice={notice} next={next} />}
       {toast && <div className={`toast ${toast.kind}`} role="status"><small>{toast.who}</small>{toast.text}</div>}

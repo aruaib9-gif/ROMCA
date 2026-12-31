@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store.js";
-import { goTo, keys, look } from "../controls.js";
+import { goTo, keys, look, use } from "../controls.js";
 import { drawMonitor } from "../monitor.js";
 import { BED_TOP, DRUG_SHELF, DRUG_TROLLEY, SPOTS, blocked, currentSpot, isUpright, onBed } from "./layout.js";
 import { Bed, Defib, Room } from "./Room.jsx";
@@ -227,6 +227,24 @@ function Player() {
         const d = eye.length();
         const facing = eye.normalize().dot(dir);
         if (d < t.reach && facing > best) { best = facing; near = t; }
+      }
+    }
+    if (goTo.tap) {
+      // Use whatever is nearest to the finger, at any sensible distance.
+      const [tx, ty] = goTo.tap;
+      goTo.tap = null;
+      if (free) {
+        let hit = null;
+        let best = 95;
+        for (const t of targets(s)) {
+          eye.set(...t.at);
+          if (eye.distanceTo(camera.position) > (t.kind === "drug" ? 6 : 14)) continue;
+          eye.project(camera);
+          if (eye.z > 1) continue;
+          const d = Math.hypot(((eye.x + 1) / 2) * size.width - tx, ((1 - eye.y) / 2) * size.height - ty);
+          if (d < best) { best = d; hit = t; }
+        }
+        if (hit) { use(hit); return; }
       }
     }
     if (near?.label !== g.near?.label) useGame.setState({ near });

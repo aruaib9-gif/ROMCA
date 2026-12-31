@@ -66,7 +66,7 @@ export function PatientPanel({ s, training, notice, next }) {
 }
 
 export function TeamPanel({ s, training, notice }) {
-  const [who, setWho] = useState("ngozi");
+  const [who, setWho] = useState(() => useGame.getState().mate);
   const log = useRef();
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight); }, [s.comms.length]);
   const status = (m) => (m.task ? `Busy: ${TASKS.find((t) => t.id === m.task).label.toLowerCase()}` : m.doing === "cpr" ? "Doing compressions" : m.doing === "bvm" ? "Looking after the airway" : "Ready");
