@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 // A jointed figure built from simple shapes. Angles are in radians; negative x
 // swings a limb forwards. Poses are targets that the joints ease towards.
-const POSES = {
+export const POSES = {
   stand: { hips: 0.95, lean: 0, head: 0, armL: [0.03, 0.1], armR: [0.03, -0.1], elbow: -0.18, leg: 0, knee: 0 },
   sit: { hips: 0.56, lean: -0.06, head: 0.12, armL: [-0.55, 0.05], armR: [-0.55, -0.05], elbow: -0.75, leg: -1.5, knee: 1.5 },
   sitfloor: { hips: 0.16, lean: -0.05, head: 0.35, armL: [-1.1, -0.1], armR: [-1.1, 0.1], elbow: -1.6, leg: -1.75, knee: 0.9 },

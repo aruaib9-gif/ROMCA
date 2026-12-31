@@ -15,7 +15,7 @@ export const SPOTS = {
   waiting: { patient: [-8, 0, -0.6], chair: [-8, 0, -3.95], start: [-7.4, 2.6, 0.12], ngozi: [-6, 0, -1], tunde: [-10, 0, 1.4] },
   resus: { patient: [0, 0, -1.3], chair: [0, 0, -1.3], start: [0, 2.4, 0], ngozi: [1.5, 0, -1.6], tunde: [-1.8, 0, -0.6] },
   drugroom: { patient: [7.6, 0, -3.6], chair: [7.6, 0, -3.6], start: [7.4, 1, 0], ngozi: [9.2, 0, -1.8], tunde: [5.6, 0, 1.8] },
-  deck: { patient: [-2, 0, 13], chair: [-2, 0, 13], start: [0, 9, Math.PI], ngozi: [3, 0, 11.5], tunde: [-3.4, 0, 11.2] },
+  deck: { patient: [-2, 0, 13], chair: [-2, 0, 13], start: [0, 9, Math.PI], ngozi: [3, 0, 11.5], tunde: [-5.6, 0, 10.6] },
 };
 const YARD = { a: [-1.6, 0, 13], b: [1.4, 0, 13.4], c1: [-4, 0, 11.6], c2: [-2.4, 0, 14.4], c3: [0, 0, 13], c4: [2.4, 0, 14.4], c5: [4.4, 0, 12.6], c6: [-0.4, 0, 16.6], c7: [5.8, 0, 14.4], c8: [3, 0, 17.4] };
 
@@ -24,7 +24,7 @@ export function patientSpot(scenario, p) {
   if (scenario.place === "deck") return YARD[p.id] || SPOTS.deck.patient;
   return p.pose === "chair" ? SPOTS[scenario.place].chair : SPOTS[scenario.place].patient;
 }
-export const inTank = { a: [-5, 0, 16.3], b: [-3.7, 0, 16.2] };
+export const inTank = { a: [-4.9, 0, 15.6], b: [-2.8, 0, 15.9] };
 export const DRUG_TROLLEY = [2.6, 0.9, -3.9];
 export const DRUG_SHELF = [7.8, 1.3, -4.4];
 
@@ -46,4 +46,6 @@ export function currentSpot(s, p) {
   return [x, y, z];
 }
 export const onBed = (p) => p.pose === "bed";
+/** Casualties in the yard face the clinic when upright. */
+export const facesBack = (p) => p.pose !== "chair" && isUpright(p);
 export const isUpright = (p) => p.pose === "stand" || (p.pose === "chair" && p.position === "sit") || (p.pose === "sitfloor" && p.position === "sit");

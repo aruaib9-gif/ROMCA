@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store.js";
-import { goTo, keys, look, use } from "../controls.js";
+import { goTo, keys, look, touch, use } from "../controls.js";
 import { drawMonitor } from "../monitor.js";
-import { BED_TOP, DRUG_SHELF, DRUG_TROLLEY, SPOTS, blocked, currentSpot, isUpright, onBed } from "./layout.js";
+import { BED_TOP, DRUG_SHELF, DRUG_TROLLEY, SPOTS, blocked, currentSpot, facesBack, isUpright, onBed } from "./layout.js";
 import { Bed, Defib, Room } from "./Room.jsx";
-import { Person } from "./Person.jsx";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Human, PlayerHands } from "./Human.jsx";
+import { TEAM_CAST, castOf } from "./cast.js";
 
 const game = () => useGame.getState();
 
@@ -32,16 +34,16 @@ function Patient({ id, index }) {
     root.current.position.set(x, up ? 0 : (onBed(me) ? BED_TOP : 0) + 0.1, up ? z : z + 1.28);
     root.current.rotation.x = up ? 0 : -Math.PI / 2;
     const roll = me.position === "side" ? 1.2 : 0;
-    tilt.current.rotation.y += (roll - tilt.current.rotation.y) * Math.min(1, dt * 5);
-    if (me.pose === "stand" || me.pose === "sitfloor") tilt.current.rotation.y = Math.PI;
+    if (up || tilt.current.rotation.y > 2) tilt.current.rotation.y = facesBack(me) ? Math.PI : 0;
+    else tilt.current.rotation.y += (roll - tilt.current.rotation.y) * Math.min(1, dt * 5);
   });
   if (!p) return null;
   const tourniquet = game().sim.events.some((e) => e.id === "tourniquet" && e.pid === id && !e.failed);
   return (
     <>
       <group ref={root}><group ref={tilt}>
-        <Person seed={index + 1} look={p.look} female={p.sex === "female"} pads={p.flags.pads} mask={Boolean(p.oxygen) || Boolean(p.flags.ventilated)} eyesClosed={Boolean(p.arrest) || p.v.gcs < 10} tourniquet={tourniquet}
-          getPose={() => { const me = game().sim?.patients.find((x) => x.id === id) || p; return { pose: patientPose(me), breathing: me.arrest ? 0 : me.v.rr, gasping: me.v.rr > 28 }; }} />
+        <Human name={castOf(game().sim.scenario.id, id)} seed={index + 1} look={p.look} female={p.sex === "female"} pads={p.flags.pads} mask={Boolean(p.oxygen) || Boolean(p.flags.ventilated)} eyesClosed={Boolean(p.arrest) || p.v.gcs < 10} tourniquet={tourniquet}
+          getPose={() => { const me = game().sim?.patients.find((x) => x.id === id) || p; return { pose: patientPose(me), breathing: me.arrest ? 0 : me.v.rr, gasping: me.v.rr > 28, pain: me.v.pain > 5 && me.v.gcs > 9, limp: Boolean(me.arrest) || me.deceased || me.v.gcs < 9 }; }} />
         {p.tag && <mesh position={[0.02, 1.3, 0.16]}><boxGeometry args={[0.13, 0.17, 0.02]} /><meshStandardMaterial color={TAG[p.tag]} emissive={TAG[p.tag]} emissiveIntensity={0.25} /></mesh>}
       </group></group>
       {p.look.blood && <Blood id={id} />}
@@ -102,10 +104,18 @@ function Mate({ id, seed }) {
     const angle = walking && d > 0.3 ? Math.atan2(dx, dz) : face ? Math.atan2(face[0] - g.position.x, face[1] - g.position.z) : 0;
     const turn = Math.atan2(Math.sin(angle - g.rotation.y), Math.cos(angle - g.rotation.y));
     g.rotation.y += turn * Math.min(1, dt * 8);
-    state.current = { pose: walking && d > 0.2 ? "stand" : pose, walking: walking && d > 0.2 };
+    const busy = !(walking && d > 0.2) && pose !== "stand";
+    let reach = null;
+    if (busy && p) {
+      const [px, , pz] = currentSpot(s, p);
+      const top = isUpright(p) ? 1 : (onBed(p) ? BED_TOP : 0) + 0.22;
+      const head = m.doing === "bvm" || m.task === "bvm" || m.task === "oxygen";
+      reach = head ? [px, top, pz - 0.32] : pose.startsWith("cpr") ? [px, top, pz + 0.1] : m.task === "iv" ? [px - 0.3, top - 0.08, pz + 0.3] : [px, top, pz + 0.02];
+    }
+    state.current = { pose: busy ? pose : "stand", walking: walking && d > 0.2, reach };
     teamPos[id] = [g.position.x, g.position.z];
   });
-  return <group ref={ref}><Person seed={seed} look={LOOKS[id]} female={id === "ngozi"} getPose={() => state.current} /></group>;
+  return <group ref={ref}><Human name={TEAM_CAST[id]} seed={seed} look={LOOKS[id]} female={id === "ngozi"} getPose={() => state.current} /></group>;
 }
 
 // ------------------------------------------------------------------ monitor
@@ -201,8 +211,8 @@ function Player() {
       // Step up to the patient and frame them beside (or above) the open panel.
       const [x, , z] = currentSpot(s, active);
       const wide = size.width > 860;
-      const side = onBed(active) ? 1.35 : 1.25;
-      const stand = [x + (onBed(active) ? 0.55 : 0.5), z + side + 0.55];
+      const side = isUpright(active) ? 0.75 : 0.5;
+      const stand = [x + (isUpright(active) ? 0.4 : 0.62), z + (side + 0.55) * (facesBack(active) ? -1 : 1)];
       camera.position.x += (stand[0] - camera.position.x) * Math.min(1, dt * 3);
       camera.position.z += (stand[1] - camera.position.z) * Math.min(1, dt * 3);
       const lookY = isUpright(active) ? 1.05 : onBed(active) ? 0.85 : 0.2;
@@ -249,7 +259,7 @@ function Player() {
     }
     if (near?.label !== g.near?.label) useGame.setState({ near });
   });
-  return <group ref={hands}><Hands /></group>;
+  return <group ref={hands}><PlayerHands name={TEAM_CAST.ngozi} simple={<Hands />} /></group>;
 }
 function Hands() {
   const glove = <meshStandardMaterial color="#2f86d6" roughness={0.45} />;
@@ -269,15 +279,25 @@ function Hands() {
 }
 
 function Lights() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    // Soft light from every side, so skin, cloth and steel catch it properly.
+    const make = new THREE.PMREMGenerator(gl);
+    const env = make.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = env.texture;
+    scene.environmentIntensity = 0.26;
+    make.dispose();
+    return () => { scene.environment = null; env.dispose(); };
+  }, [gl, scene]);
   const sun = useRef();
   useEffect(() => { sun.current.target.position.set(0, 0, 6); sun.current.target.updateMatrixWorld(); }, []);
   return (
     <>
-      <hemisphereLight args={["#f4fbff", "#9a9384", 1.5]} />
-      <directionalLight ref={sun} position={[7, 16, 14]} intensity={1.9} color="#fff3dd" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}>
+      <hemisphereLight args={["#f4fbff", "#8d8574", 0.55]} />
+      <directionalLight ref={sun} position={[7, 16, 14]} intensity={2.3} color="#fff0d6" castShadow shadow-mapSize={touch() ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}>
         <orthographicCamera attach="shadow-camera" args={[-17, 17, 17, -17, 1, 45]} />
       </directionalLight>
-      {[-8, 0, 7.5].map((x) => <pointLight key={x} position={[x, 2.7, -0.6]} intensity={9} distance={9} color="#f7fcff" />)}
+      {[-8, 0, 7.5].map((x) => <pointLight key={x} position={[x, 2.7, -0.6]} intensity={4.2} distance={9} color="#f3faff" />)}
     </>
   );
 }
@@ -286,7 +306,7 @@ export default function World() {
   const sim = useGame((g) => g.sim);
   if (!sim) return null;
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ fov: 68, near: 0.05, far: 220 }} fallback={<p className="nogl">3D is not available on this device. The buttons still work.</p>}>
+    <Canvas shadows dpr={touch() ? [1, 1.5] : [1, 1.75]} camera={{ fov: 68, near: 0.05, far: 220 }} fallback={<p className="nogl">3D is not available on this device. The buttons still work.</p>}>
       <color attach="background" args={["#bcd9e4"]} />
       <fog attach="fog" args={["#bcd9e4", 40, 170]} />
       <Lights />

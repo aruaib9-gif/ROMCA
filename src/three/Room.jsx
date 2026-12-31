@@ -1,6 +1,12 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { WALLS } from "./layout.js";
+
+function Soft({ at, size, color, r = 0.04, rough = 0.9 }) {
+  const geo = useMemo(() => new RoundedBoxGeometry(...size, 4, r), []); // eslint-disable-line
+  return <mesh geometry={geo} position={at} castShadow receiveShadow><meshStandardMaterial color={color} roughness={rough} /></mesh>;
+}
 
 const Box = ({ at, size, color, rot, rough = 0.8, metal = 0, cast = true }) => (
   <mesh position={at} rotation={rot} castShadow={cast} receiveShadow><boxGeometry args={size} /><meshStandardMaterial color={color} roughness={rough} metalness={metal} /></mesh>
@@ -22,6 +28,54 @@ function useTexture(draw, w, h, repeat) {
   }, []); // eslint-disable-line
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
+}
+function random(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+/** Worn concrete: broad stains, fine grit, slab joints and a few cracks. */
+function concrete(c, w, h) {
+  const r = random(11);
+  c.fillStyle = "#94918a"; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) {
+    const [x, y, q] = [r() * w, r() * h, 50 + r() * 170];
+    const tone = r() > 0.5 ? "70,68,62" : "188,184,172";
+    for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, q); g.addColorStop(0, `rgba(${tone},.13)`); g.addColorStop(1, `rgba(${tone},0)`); c.fillStyle = g; c.fillRect(x + ox - q, y + oy - q, q * 2, q * 2); }
+  }
+  for (let i = 0; i < 26000; i++) { const v = 70 + r() * 130; c.fillStyle = `rgba(${v},${v * 0.98},${v * 0.92},.32)`; const q = 0.8 + r() * 1.6; c.fillRect(r() * w, r() * h, q, q); }
+  c.strokeStyle = "rgba(52,50,46,.55)"; c.lineWidth = 3; c.strokeRect(0, 0, w, h); c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+  c.lineWidth = 1.2;
+  for (let i = 0; i < 5; i++) { let [x, y] = [r() * w, r() * h]; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 14; k++) { x += (r() - 0.5) * 46; y += r() * 22; c.lineTo(x, y); } c.stroke(); }
+}
+/** Ribbed steel sheet with some weathering, for buildings and containers. */
+function ribbed(color) {
+  return (c, w, h) => {
+    const r = random(23);
+    c.fillStyle = color; c.fillRect(0, 0, w, h);
+    const n = 8;
+    for (let i = 0; i < n; i++) { const x = (i * w) / n; const g = c.createLinearGradient(x, 0, x + w / n, 0); g.addColorStop(0, "rgba(0,0,0,.34)"); g.addColorStop(0.22, "rgba(255,255,255,.2)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(0.8, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,.34)"); c.fillStyle = g; c.fillRect(x, 0, w / n, h); }
+    for (let i = 0; i < 26; i++) { const x = r() * w; const len = 30 + r() * 130; const g = c.createLinearGradient(0, 0, 0, len); g.addColorStop(0, "rgba(96,52,24,.42)"); g.addColorStop(1, "rgba(96,52,24,0)"); c.fillStyle = g; c.fillRect(x, 0, 1 + r() * 5, len); }
+    const g = c.createLinearGradient(0, h * 0.72, 0, h); g.addColorStop(0, "rgba(60,48,34,0)"); g.addColorStop(1, "rgba(60,48,34,.42)"); c.fillStyle = g; c.fillRect(0, h * 0.72, w, h * 0.28);
+  };
+}
+function Clad({ at, size, color, repeat }) {
+  const map = useTexture(ribbed(color), 256, 256, [repeat, 1]);
+  return <mesh position={at} castShadow receiveShadow><boxGeometry args={size} /><meshStandardMaterial map={map} roughness={0.62} metalness={0.25} /></mesh>;
+}
+function Tank() {
+  const map = useTexture(ribbed("#8b979d"), 256, 256, [5, 1]);
+  return <mesh position={[-6.5, 1.1, 19]} castShadow receiveShadow><cylinderGeometry args={[2.3, 2.3, 2.2, 56]} /><meshStandardMaterial map={map} roughness={0.55} metalness={0.35} /></mesh>;
+}
+/** A hazy sky with soft cloud, painted once. */
+function Sky() {
+  const map = useTexture((c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#4f8fbf"); g.addColorStop(0.32, "#8fbcd6"); g.addColorStop(0.5, "#dbe8ea"); g.addColorStop(1, "#cfdcdd");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const r = random(31);
+    for (let k = 0; k < 26; k++) {
+      const [x, y, s] = [r() * w, h * (0.2 + r() * 0.25), 30 + r() * 60];
+      for (let i = 0; i < 26; i++) { const a = x + (r() - 0.5) * s * 4; const b = y + (r() - 0.5) * s * 0.5; const q = s * (0.25 + r() * 0.5); const m = c.createRadialGradient(a, b, 0, a, b, q); m.addColorStop(0, "rgba(255,255,255,.17)"); m.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = m; c.fillRect(a - q, b - q, q * 2, q * 2); }
+    }
+  }, 2048, 1024);
+  return <mesh><sphereGeometry args={[190, 40, 24]} /><meshBasicMaterial map={map} side={THREE.BackSide} fog={false} toneMapped={false} /></mesh>;
 }
 function Sign({ text, at, rot = [0, 0, 0], size = [1.6, 0.36], bg = "#14313a", fg = "#ffffff" }) {
   const map = useTexture((c, w, h) => {
@@ -94,8 +148,9 @@ export function Bed({ at, back = 0 }) {
     <group position={at}>
       <Box at={[0, 0.35, 0]} size={[0.5, 0.1, 1.5]} color="#8d9ba1" metal={0.5} rough={0.4} />
       <Box at={[0, 0.52, 0]} size={[0.8, 0.05, 2.05]} color="#b9c4c8" metal={0.4} rough={0.4} />
-      <Box at={[0, 0.6, 0.42]} size={[0.74, 0.1, 1.2]} color="#22536b" />
-      <group position={[0, 0.6, -0.18]} rotation={[back, 0, 0]}><Box at={[0, 0, -0.42]} size={[0.74, 0.1, 0.86]} color="#22536b" /><Box at={[0, 0.07, -0.68]} size={[0.5, 0.07, 0.28]} color="#f4f6f6" /></group>
+      <Soft at={[0, 0.6, 0.42]} size={[0.74, 0.1, 1.2]} color="#2c5f78" rough={0.6} />
+      <Soft at={[0, 0.605, 0.4]} size={[0.755, 0.1, 0.95]} color="#dfe8ea" r={0.03} />
+      <group position={[0, 0.6, -0.18]} rotation={[back, 0, 0]}><Soft at={[0, 0, -0.42]} size={[0.74, 0.1, 0.86]} color="#2c5f78" rough={0.6} /><Soft at={[0, 0.005, -0.4]} size={[0.755, 0.1, 0.7]} color="#dfe8ea" r={0.03} /><Soft at={[0, 0.075, -0.68]} size={[0.52, 0.1, 0.32]} color="#f1f4f4" r={0.048} /></group>
       {[-0.42, 0.42].map((x) => <group key={x}><Tube at={[x, 0.78, 0.15]} r={0.014} h={0.9} rot={[Math.PI / 2, 0, 0]} color="#dfe5e7" />{[-0.28, 0.58].map((z) => <Tube key={z} at={[x, 0.66, z]} r={0.012} h={0.25} color="#dfe5e7" />)}</group>)}
       {[[-0.3, -0.8], [0.3, -0.8], [-0.3, 0.8], [0.3, 0.8]].map(([x, z]) => <group key={`${x}${z}`}><Tube at={[x, 0.27, z]} r={0.02} h={0.45} color="#8d9ba1" /><Tube at={[x, 0.07, z]} r={0.07} h={0.04} rot={[0, 0, Math.PI / 2]} color="#1f2224" metal={0.1} /></group>)}
     </group>
@@ -110,17 +165,18 @@ export const DripStand = ({ at }) => (
 );
 
 export function Room({ place }) {
-  const tiles = useTexture((c, w, h) => { c.fillStyle = "#cbd5d6"; c.fillRect(0, 0, w, h); c.fillStyle = "#d4dddd"; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = "#b4c0c2"; c.lineWidth = 2; c.strokeRect(0, 0, w / 2, h / 2); c.strokeRect(w / 2, h / 2, w / 2, h / 2); }, 256, 256, [19, 8]);
-  const yard = useTexture((c, w, h) => { c.fillStyle = "#8e8b82"; c.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { c.fillStyle = ["#827f77", "#99968d", "#a19e94", "#77746d"][i % 4]; c.fillRect((i * 97) % w, (i * 61 + ((i * i) % 37)) % h, 2, 2); } }, 256, 256, [16, 12]);
+  const tiles = useTexture((c, w, h) => { c.fillStyle = "#cbd5d6"; c.fillRect(0, 0, w, h); c.fillStyle = "#d4dddd"; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); for (let i = 0; i < 900; i++) { c.fillStyle = ["#bcc8ca", "#dfe6e6", "#aebcbf"][i % 3]; c.fillRect((i * 89) % w, (i * 53 + ((i * i) % 41)) % h, 1.5, 1.5); } c.strokeStyle = "#b4c0c2"; c.lineWidth = 2; c.strokeRect(0, 0, w / 2, h / 2); c.strokeRect(w / 2, h / 2, w / 2, h / 2); }, 256, 256, [19, 8]);
+  const yard = useTexture(concrete, 1024, 1024, [9, 8]);
+  const ceiling = useTexture((c, w, h) => { c.fillStyle = "#e9eeee"; c.fillRect(0, 0, w, h); const r = random(5); for (let i = 0; i < 700; i++) { c.fillStyle = "rgba(120,135,138,.35)"; c.fillRect(r() * w, r() * h, 1.6, 1.6); } c.strokeStyle = "#c3cccd"; c.lineWidth = 6; c.strokeRect(0, 0, w, h); }, 256, 256, [38, 16]);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.5, 0.005, 0]} receiveShadow><planeGeometry args={[23, 10]} /><meshStandardMaterial map={tiles} roughness={0.45} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.5, 0.005, 0]} receiveShadow><planeGeometry args={[23, 10]} /><meshStandardMaterial map={tiles} roughness={0.32} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 10]} receiveShadow><planeGeometry args={[70, 60]} /><meshStandardMaterial map={yard} roughness={1} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.2, 0.012, 1.8]}><planeGeometry args={[11, 0.16]} /><meshStandardMaterial color="#e8571a" /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 6]}><planeGeometry args={[0.16, 8.4]} /><meshStandardMaterial color="#e8571a" /></mesh>
       {WALLS.map((w) => <Wall key={w.join()} x1={w[0]} z1={w[1]} x2={w[2]} z2={w[3]} />)}
       {[[-4.5, 1.8, true], [4.5, 1.8, true], [0, 5, false]].map(([x, z, side]) => <Box key={`${x}${z}`} at={[x, 2.68, z]} size={side ? [0.16, 0.64, 2.4] : [2.4, 0.64, 0.16]} color="#e6ecec" />)}
-      <mesh position={[-0.5, 3, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[23, 10]} /><meshStandardMaterial color="#eef2f2" side={THREE.FrontSide} /></mesh>
+      <mesh position={[-0.5, 3, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[23, 10]} /><meshStandardMaterial map={ceiling} roughness={0.95} /></mesh>
       {[-10, -6.5, -2, 1.5, 6.5, 9.2].map((x) => <mesh key={x} position={[x, 2.98, -0.8]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[0.6, 2.4]} /><meshBasicMaterial color="#ffffff" /></mesh>)}
 
       <Sign text="WAITING AREA" at={[-8, 2.4, -4.9]} />
@@ -155,12 +211,12 @@ export function Room({ place }) {
 function Yard({ place }) {
   return (
     <group>
-      <Tube at={[-6.5, 1.1, 19]} r={2.3} h={2.2} color="#77858c" /><Tube at={[-6.5, 2.24, 19]} r={2.36} h={0.09} color="#e8b923" />
-      <Box at={[-5.1, 0.7, 16.95]} size={[1.1, 1.3, 0.2]} rot={[0, 0.65, 0]} color="#0c0f11" /><Sign text="SLOP TANK 2" at={[-6.5, 1.75, 16.66]} size={[1.5, 0.32]} bg="#e8b923" fg="#111111" />
-      <group position={[6.5, 0, 20.5]}><Box at={[0, 1.4, 0]} size={[7, 2.8, 3.2]} color="#b7a88a" /><Box at={[0, 2.88, 0]} size={[7.4, 0.14, 3.6]} color="#5b6670" /><Sign text="MESS HALL" at={[0, 2.3, -1.62]} rot={[0, Math.PI, 0]} size={[2.2, 0.46]} />
+      <Sky /><Tank /><Tube at={[-6.5, 2.24, 19]} r={2.36} h={0.09} color="#e8b923" />
+      <Box at={[-5.12, 0.7, 17.18]} size={[0.95, 1.3, 0.14]} rot={[0, -0.65, 0]} color="#0c0f11" /><Sign text="SLOP TANK 2" at={[-6.5, 1.75, 16.66]} size={[1.5, 0.32]} bg="#e8b923" fg="#111111" />
+      <group position={[6.5, 0, 20.5]}><Clad at={[0, 1.4, 0]} size={[7, 2.8, 3.2]} color="#c4b696" repeat={3} /><Box at={[0, 2.88, 0]} size={[7.4, 0.14, 3.6]} color="#5b6670" /><Sign text="MESS HALL" at={[0, 2.3, -1.62]} rot={[0, Math.PI, 0]} size={[2.2, 0.46]} />
         {place === "deck" && <Box at={[-2.4, 1.2, -1.62]} size={[1.5, 1.7, 0.05]} color="#1a1714" />}<Box at={[1.8, 1.4, -1.62]} size={[1.6, 0.9, 0.05]} color="#6f97a8" rough={0.2} /></group>
       {[-9, -3, 9].map((x) => <group key={x} position={[x, 0, 8]}><Tube at={[0, 0.03, 0]} r={0.2} h={0.05} color="#e8571a" metal={0} /><Tube at={[0, 0.34, 0]} r={0.03} r2={0.13} h={0.6} color="#e8571a" metal={0} /><Tube at={[0, 0.36, 0]} r={0.065} r2={0.085} h={0.12} color="#f4f4f4" metal={0} /></group>)}
-      {[[-12, 12], [-12, 15.4]].map(([x, z], i) => <group key={z} position={[x, 1.25, z]}><Box at={[0, 0, 0]} size={[2.4, 2.5, 3]} color={i ? "#2c6277" : "#b8532f"} /><Box at={[1.21, 0, 0]} size={[0.02, 2.2, 0.06]} color="#1c262b" /></group>)}
+      {[[-12, 12], [-12, 15.4]].map(([x, z], i) => <group key={z} position={[x, 1.25, z]}><Clad at={[0, 0, 0]} size={[2.4, 2.5, 3]} color={i ? "#2c6277" : "#b8532f"} repeat={2} /><Box at={[1.21, 0, 0]} size={[0.02, 2.2, 0.06]} color="#1c262b" /></group>)}
       {[-13, -4, 5, 14].map((x) => <Tube key={x} at={[x, 0.55, 24]} r={0.04} h={1.1} color="#e8b923" />)}<Box at={[0, 1.05, 24]} size={[28, 0.06, 0.06]} color="#e8b923" /><Box at={[0, 0.6, 24]} size={[28, 0.05, 0.05]} color="#e8b923" />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.4, 95]}><planeGeometry args={[300, 130]} /><meshStandardMaterial color="#3f7f95" roughness={0.25} metalness={0.2} /></mesh>
     </group>

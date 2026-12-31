@@ -25,7 +25,8 @@ A scenario is passed with 70% or more, every critical action met and no critical
 
 - `src/engine/` is the simulator: patient changes, actions, medicines, safety rules and marking. It has no screen code.
 - `src/scenarios/` holds the cases: `emergencies.js` (the free walk and S1 to S6) and `field.js` (S7 to S14).
-- `src/three/` draws the building and people. Everything is made in code, so there are no model files.
+- `src/three/` draws the building and people. `Human.jsx` poses the realistic characters, and `cast.js` says who plays whom. `Person.jsx` is a simple figure shown while a character loads.
+- `public/people/` holds the characters, from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library (MIT licence, see `LICENSE.txt` there). `tools/convert-people.mjs` made these files from the originals. Its extra packages are listed at the top of that file.
 - `src/ui/` has the menus, panels and results.
 - `tests/solutions.js` has one good run for each case.
 
