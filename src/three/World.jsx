@@ -11,6 +11,7 @@ import { Human, PlayerHands } from "./Human.jsx";
 import { TEAM_CAST, castOf } from "./cast.js";
 
 const game = () => useGame.getState();
+const inPlay = (g) => g.screen === "play" || g.screen === "acls";
 
 // ----------------------------------------------------------------- patients
 function patientPose(p) {
@@ -42,7 +43,7 @@ function Patient({ id, index }) {
   return (
     <>
       <group ref={root}><group ref={tilt}>
-        <Human name={castOf(game().sim.scenario.id, id)} seed={index + 1} look={p.look} female={p.sex === "female"} pads={p.flags.pads} mask={Boolean(p.oxygen) || Boolean(p.flags.ventilated)} eyesClosed={Boolean(p.arrest) || p.v.gcs < 10} tourniquet={tourniquet}
+        <Human name={p.cast || castOf(game().sim.scenario.id, id)} seed={index + 1} look={p.look} female={p.sex === "female"} pads={p.flags.pads} mask={Boolean(p.oxygen) || Boolean(p.flags.ventilated)} eyesClosed={Boolean(p.arrest) || p.v.gcs < 10} tourniquet={tourniquet}
           getPose={() => { const me = game().sim?.patients.find((x) => x.id === id) || p; return { pose: patientPose(me), breathing: me.arrest ? 0 : me.v.rr, gasping: me.v.rr > 28, pain: me.v.pain > 5 && me.v.gcs > 9, limp: Boolean(me.arrest) || me.deceased || me.v.gcs < 9 }; }} />
         {p.tag && <mesh position={[0.02, 1.3, 0.16]}><boxGeometry args={[0.13, 0.17, 0.02]} /><meshStandardMaterial color={TAG[p.tag]} emissive={TAG[p.tag]} emissiveIntensity={0.25} /></mesh>}
       </group></group>
@@ -65,9 +66,11 @@ function Blood({ id }) {
 }
 
 // --------------------------------------------------------------------- team
+const WOMEN = new Set(["ngozi", "ada", "grace"]);
 const LOOKS = {
   ngozi: { shirt: "#1f4f8f", trousers: "#1f4f8f", scrubs: true, gloves: true },
   tunde: { shirt: "#e0531b", trousers: "#e0531b", vest: true, helmet: "#f4f4f0", gloves: true },
+  ada: { shirt: "#7a4f8f", trousers: "#2c2f38", gloves: true }, musa: { shirt: "#3a5a86", trousers: "#2c2f38", gloves: true }, grace: { shirt: "#1f4f8f", trousers: "#1f4f8f", scrubs: true, gloves: true }, dr: { shirt: "#dfe5e8", trousers: "#2c2f38", gloves: true },
 };
 const teamPos = {};
 function Mate({ id, seed }) {
@@ -90,7 +93,7 @@ function Mate({ id, seed }) {
       const job = m.task || m.doing;
       face = [x, z];
       if (job === "cpr") { to = [x + (bed ? 0.72 : 0.44), 0, z]; pose = m.doing === "cpr" ? (bed ? "cprStand" : "cpr") : "stand"; }
-      else if (job === "bvm" || job === "oxygen") { to = bed ? [x + 0.1, 0, z - 1.35] : [x, 0, z - (upright ? -0.7 : 0.95)]; pose = bed || upright ? "tend" : "kneel"; }
+      else if (job === "bvm" || job === "igel" || job === "oxygen") { to = bed ? [x + 0.1, 0, z - 1.35] : [x, 0, z - (upright ? -0.7 : 0.95)]; pose = bed || upright ? "tend" : "kneel"; }
       else if (job === "defib" || job === "monitor" || job === "draw") { to = m.left > 7 ? [spots.patient[0] + (s.scenario.place === "waiting" ? 2.4 : 1.9), 0, spots.patient[2] + 1.6] : [x - 0.75, 0, z + 0.1]; pose = m.left > 7 ? "stand" : bed ? "tend" : "kneel"; }
       else if (!job && p.arrest && !p.deceased && s.lastCpr === id) { to = [x + 1.15, 0, z + 0.1]; }
       else if (job) { to = [x - 0.75, 0, z + 0.35]; pose = bed || upright ? "tend" : "kneel"; }
@@ -109,13 +112,13 @@ function Mate({ id, seed }) {
     if (busy && p) {
       const [px, , pz] = currentSpot(s, p);
       const top = isUpright(p) ? 1 : (onBed(p) ? BED_TOP : 0) + 0.22;
-      const head = m.doing === "bvm" || m.task === "bvm" || m.task === "oxygen";
+      const head = m.doing === "bvm" || m.task === "bvm" || m.task === "igel" || m.task === "oxygen";
       reach = head ? [px, top, pz - 0.32] : pose.startsWith("cpr") ? [px, top, pz + 0.1] : m.task === "iv" ? [px - 0.3, top - 0.08, pz + 0.3] : [px, top, pz + 0.02];
     }
     state.current = { pose: busy ? pose : "stand", walking: walking && d > 0.2, reach };
     teamPos[id] = [g.position.x, g.position.z];
   });
-  return <group ref={ref}><Human name={TEAM_CAST[id]} seed={seed} look={LOOKS[id]} female={id === "ngozi"} getPose={() => state.current} /></group>;
+  return <group ref={ref}><Human name={TEAM_CAST[id]} seed={seed} look={LOOKS[id]} female={WOMEN.has(id)} getPose={() => state.current} /></group>;
 }
 
 // ------------------------------------------------------------------ monitor
@@ -145,6 +148,22 @@ function MonitorScreen({ at, rot }) {
     </group>
   );
 }
+/** The wall clock in the megacode bay: arrest time, CPR cycle and adrenaline. */
+function CodeTimer() {
+  const { canvas, tex } = useMemo(() => { const c = Object.assign(document.createElement("canvas"), { width: 512, height: 200 }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { canvas: c, tex: t }; }, []);
+  const last = useRef(-1);
+  useEffect(() => () => tex.dispose(), [tex]);
+  useFrame(({ clock }) => {
+    const s = game().sim;
+    if (!s?.acls || clock.elapsedTime - last.current < 0.25) return;
+    last.current = clock.elapsedTime;
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#07131a"; c.fillRect(0, 0, 512, 200);
+    s.clocks().forEach(([label, value, late], i) => { c.fillStyle = "#a9bcc4"; c.font = "26px Barlow, sans-serif"; c.fillText(label, 18 + i * 168, 52); c.fillStyle = late ? "#ffb27d" : "#ffffff"; c.font = '600 74px "Barlow Condensed", sans-serif'; c.fillText(value, 18 + i * 168, 142); });
+    tex.needsUpdate = true;
+  });
+  return <group position={[2.15, 2.28, -4.86]}><mesh><boxGeometry args={[1.5, 0.62, 0.06]} /><meshStandardMaterial color="#27363d" /></mesh><mesh position={[0, 0, 0.034]}><planeGeometry args={[1.42, 0.555]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh></group>;
+}
 function Kit() {
   const place = useGame((g) => g.sim?.scenario.place);
   const pads = useGame((g) => g.sim?.patients.find((p) => p.id === g.sim.active)?.flags.pads);
@@ -157,6 +176,7 @@ function Kit() {
   return (
     <>
       <Bed at={[0, 0, -1.1]} back={back} />
+      {s.acls && <CodeTimer />}
       {place === "resus" ? <MonitorScreen at={[-0.95, 1.5, -2.7]} rot={[0, 0.35, 0]} /> : place !== "drugroom" && <MonitorScreen at={[x - 1.15, 1.34, z - 1.15]} rot={[0, 0.5, 0]} />}
       {pads && !p.hidden ? <Defib at={onBed(p) ? [2.25, 0.91, -3.85] : [x - 0.72, 0, z - 0.45]} rot={[0, 0.5, 0]} /> : <Defib at={[2.4, 0.91, -3.9]} />}
     </>
@@ -166,7 +186,7 @@ function Kit() {
 // ------------------------------------------------------------------- player
 function targets(s) {
   const list = s.patients.filter((p) => !p.hidden).map((p) => { const [x, , z] = currentSpot(s, p); return { kind: "patient", id: p.id, at: [x, isUpright(p) ? 1.1 : onBed(p) ? 0.9 : 0.2, z], label: `Examine ${p.name}`, reach: 2.9 }; });
-  for (const [id, pos] of Object.entries(teamPos)) list.push({ kind: "team", id, at: [pos[0], 1.35, pos[1]], label: `Talk to ${s.team[id].name}`, reach: 2.6 });
+  for (const [id, pos] of Object.entries(teamPos)) if (s.team[id]) list.push({ kind: "team", id, at: [pos[0], 1.35, pos[1]], label: `Talk to ${s.team[id].name}`, reach: 2.6 });
   list.push({ kind: "drug", at: DRUG_TROLLEY, label: "Open the drug trolley", reach: 2.2 }, { kind: "drug", at: DRUG_SHELF, label: "Open the drug room", reach: 2.6 });
   if (s.scenario.tasksOnly) list.push({ kind: "task", at: [10.4, 1.1, 0], label: "Open the stock check", reach: 3 });
   return list;
@@ -188,9 +208,9 @@ function Player() {
       camera.position.set(x, 1.62, z);
       m.yaw = yaw; m.pitch = s.scenario.place === "deck" ? -0.12 : -0.3; m.for = s;
     }
-    const free = g.screen === "play" && !g.panel && !g.paused;
+    const free = inPlay(g) && !g.panel && !g.paused;
     const active = s.patients.find((p) => p.id === s.active);
-    const watching = g.screen === "play" && g.panel && !active.hidden && g.panel !== "task";
+    const watching = inPlay(g) && g.panel && !active.hidden && g.panel !== "task";
     if (free) {
       m.yaw -= look.dx * 0.0023;
       m.pitch = THREE.MathUtils.clamp(m.pitch - look.dy * 0.0023, -1.35, 1.1);
@@ -313,7 +333,7 @@ export default function World() {
       <Room place={sim.scenario.place} />
       <Kit />
       {sim.patients.filter((p) => !p.hidden).map((p, i) => <Patient key={`${sim.scenario.id}${p.id}`} id={p.id} index={i} />)}
-      <Mate id="ngozi" seed={2} /><Mate id="tunde" seed={4} />
+      {Object.keys(sim.team).map((id, i) => <Mate key={id} id={id} seed={2 + i * 2} />)}
       <Player />
     </Canvas>
   );

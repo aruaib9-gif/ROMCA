@@ -210,11 +210,13 @@ export const s12 = {
     { id: "respect", short: "Respect the decision", q: "He understands, weighs it up and still says no. What do you do?", answer: 2, options: ["Give him midazolam and evacuate him", "Tell him you will no longer treat him", "Accept his decision, keep caring for him and offer again"], danger: { 0: "Sedating a man who has capacity in order to move him is assault.", 1: "Care was withdrawn because a patient made a choice." }, explain: "He has the right to refuse. You still have a duty of care.", secs: 20 },
     { id: "safety", short: "Safety net", q: "What do you offer now?", answer: 0, options: ["Aspirin, repeat ECGs, no crane work, and call at once if the pain returns", "Back to the crane with a painkiller"], danger: { 1: "He was sent back to operate a crane with possible heart disease, putting others at risk." }, explain: "Agree a safer plan: treatment, monitoring, light duties and clear reasons to call.", secs: 25 },
     { id: "boss", short: "Confidentiality", q: "His supervisor asks: \"What is wrong with Lawal? I need his diagnosis.\"", answer: 1, options: ["\"He may have had a heart attack.\"", "\"I can only tell you that he is not fit for crane work for now.\""], danger: { 0: "A diagnosis was given to a supervisor without the patient's consent." }, explain: "Share fitness for work, not the diagnosis, unless he agrees.", secs: 20 },
+    { id: "witness", short: "Witness", q: "How do you record his refusal?", answer: 1, options: ["A quick note that he refused", "In detail, with a witness present who signs it"], explain: "Record the discussion in detail with a witness.", secs: 20 },
+    { id: "oim", short: "Site manager", q: "What do you tell the site manager (OIM)?", answer: 0, options: ["He is unfit for crane work and staying under observation", "Nothing, because it is confidential", "His full diagnosis and ECG"], danger: { 2: "Clinical details were shared with the site manager without the patient's consent." }, explain: "The manager needs the practical outcome for safety, not the clinical details.", secs: 20 },
   ] }],
   checklist: [
     { id: "history", text: "Take a focused history", pts: 5, done: (q) => q.did("history") },
     { id: "ecg", text: "Record a 12-lead ECG", pts: 5, done: (q) => q.did("ecg") },
-    ...[["listen", "Explore why he is refusing", 10], ["explain", "Explain the risk honestly", 10], ["understand", "Check understanding in his own words", 10, true], ["weigh", "Check that he can weigh up the decision", 10, true], ["respect", "Respect a decision made with capacity", 15, true], ["safety", "Agree a safer plan", 10], ["boss", "Protect his confidentiality", 10, true]].map(([id, text, pts, critical]) => ({ id, text, pts, critical, done: (q) => q.right("talk", id) })),
+    ...[["listen", "Explore why he is refusing", 10], ["explain", "Explain the risk honestly", 5], ["understand", "Check understanding in his own words", 10, true], ["weigh", "Check that he can weigh up the decision", 10, true], ["respect", "Respect a decision made with capacity", 15, true], ["safety", "Agree a safer plan", 5], ["boss", "Protect his confidentiality", 10, true], ["witness", "Have a witness to the refusal", 5], ["oim", "Tell the site manager he is unfit for crane work", 5]].map(([id, text, pts, critical]) => ({ id, text, pts, critical, done: (q) => q.right("talk", id) })),
     { id: "topside", text: "Discuss with the topside doctor", pts: 5, done: (q) => q.did("telemed") },
     { id: "record", text: "Write down the discussion and his decision", pts: 10, critical: true, done: (q) => { const last = q.did("answer", { q: "respect" }); return last && q.all("document").some((e) => e.t > last.t); } },
   ],
@@ -222,7 +224,7 @@ export const s12 = {
     "An adult is assumed to have capacity. He must be able to understand, remember, weigh up and communicate the decision. A choice you disagree with does not remove it.",
     "Find out what really worries him. Pay, contracts and family are often the true barrier and may be solvable.",
     "Respect the refusal, keep caring for him and offer again. Give aspirin, repeat the ECG, stop safety-critical work and tell him when to call.",
-    "Tell the supervisor only about fitness for work. Record what you explained, how he showed understanding, his words and the plan.",
+    "Tell the supervisor and the site manager only about fitness for work. With a witness, record what you explained, how he showed understanding, his words and the plan.",
   ],
 };
 

@@ -13,7 +13,7 @@ export const WORLD = { minX: -14, maxX: 14, minZ: -6, maxZ: 23 };
 
 export const SPOTS = {
   waiting: { patient: [-8, 0, -0.6], chair: [-8, 0, -3.95], start: [-7.4, 2.6, 0.12], ngozi: [-6, 0, -1], tunde: [-10, 0, 1.4] },
-  resus: { patient: [0, 0, -1.3], chair: [0, 0, -1.3], start: [0, 2.4, 0], ngozi: [1.5, 0, -1.6], tunde: [-1.8, 0, -0.6] },
+  resus: { patient: [0, 0, -1.3], chair: [0, 0, -1.3], start: [0, 2.4, 0], ngozi: [1.5, 0, -1.6], tunde: [-1.8, 0, -0.6], ada: [1.5, 0, -1.2], musa: [1.35, 0, -2.5], grace: [-1.6, 0, -0.5], dr: [-1.9, 0, -2] },
   drugroom: { patient: [7.6, 0, -3.6], chair: [7.6, 0, -3.6], start: [7.4, 1, 0], ngozi: [9.2, 0, -1.8], tunde: [5.6, 0, 1.8] },
   deck: { patient: [-2, 0, 13], chair: [-2, 0, 13], start: [0, 9, Math.PI], ngozi: [3, 0, 11.5], tunde: [-5.6, 0, 10.6] },
 };
@@ -40,7 +40,7 @@ export const BED_TOP = 0.7;
 
 /** Where a patient is right now: a patient from the bench is laid on the floor. */
 export function currentSpot(s, p) {
-  if (s.scenario.hazard && !s.flags.safe) return inTank[p.id];
+  if (s.scenario.hazard && !s.flags.safe && inTank[p.id]) return inTank[p.id];
   const [x, y, z] = patientSpot(s.scenario, p);
   if (p.pose === "chair" && p.position !== "sit") return [x, y, z + 2];
   return [x, y, z];

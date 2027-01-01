@@ -284,6 +284,9 @@ function apply(s, p, ev) {
     case "telemed": return s.scenario.advice || "The topside doctor agrees with your plan and wants an update in 15 minutes.";
     case "document": return "Times, findings, treatments and decisions are written down.";
     case "tag": p.tag = params.colour; return `${p.name} is tagged ${params.colour}.`;
+    case "coolPt": return { immersion: "He is in cold water up to the chest, with someone holding his head.", packs: "Ice packs are in place. The skin is wet and the fan is on.", cloth: "A damp cloth will not bring the temperature down.", stop: `Cooling stopped at ${p.v.temp.toFixed(1)} °C.` }[params.how];
+    case "limbCare": return params.level === "heart" ? "Tight items are off and the limb is level with the heart." : "Tight items are off, but that height reduces blood flow to the swollen muscle.";
+    case "catheter": return "The catheter is draining. Volume and colour will be recorded every hour.";
     case "airwayKit": return "Suction, bag-mask, i-gels and airways are laid out and checked.";
     case "handover": end(s, "handed over"); return "Handed over.";
     default: return null;
@@ -346,6 +349,8 @@ function finding(s, p, ev) {
     case "temperature": return `Temperature ${v.temp.toFixed(1)} °C.`;
     case "malaria": return "Malaria rapid test negative.";
     case "pregnancy": return p.sex === "female" ? "Pregnancy test negative." : "Not applicable to this patient.";
+    case "peakFlow": return "Peak flow is normal.";
+    case "limb": return "No tension, pain on stretch or loss of feeling.";
     case "logRoll": return "Nothing found on the back.";
     case "neuro": return "Power, sensation, reflexes and coordination are normal.";
     default: return null;

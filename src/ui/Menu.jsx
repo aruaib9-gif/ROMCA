@@ -4,6 +4,8 @@ import { openBriefing, startCircuit, useGame, goMenu } from "../store.js";
 import { clearRecords, download, loadRecords, toCsv } from "../records.js";
 import { clock } from "../engine/score.js";
 import { unlockSound } from "../sound.js";
+import { useAccount, withAccount } from "../account.js";
+import { Account, MyResults, Who } from "./Account.jsx";
 
 const MODES = [
   ["training", "Training", "Hints, a checklist, pause, and feedback after each action."],
@@ -18,14 +20,18 @@ export function Menu() {
   const circuit = mode === "circuit";
   const list = SCENARIOS.filter((s) => mode === "training" || !s.unscored);
   const current = list.some((s) => s.id === picked) ? picked : list[0].id;
-  const go = () => { unlockSound(); if (circuit) set({ screen: "circuitSetup" }); else openBriefing(current, mode); };
+  const go = () => { unlockSound(); const start = () => (circuit ? set({ screen: "circuitSetup" }) : openBriefing(current, mode)); if (mode === "training") start(); else withAccount(start); };
   const stations = circuitStations(false);
   return (
     <main className="menu">
       <header className="menu-head">
         <div><h1>Field ER</h1><p>Practise emergency care for remote sites, camps and rigs.</p></div>
-        <button className="btn quiet" onClick={() => set({ screen: "records" })}>Past results</button>
+        <div className="row flat"><button className="btn quiet" onClick={() => set({ screen: "home" })}>Home</button><button className="btn quiet" onClick={() => set({ screen: "records" })}>My results</button><Who /></div>
       </header>
+      <section className="acls-banner">
+        <div><h2>ROMCA ACLS</h2><p>Advanced cardiac life support: training, practice, tests and megacode assessment.</p></div>
+        <button className="btn main" onClick={() => { unlockSound(); set({ screen: "acls", sim: null }); }}>Open the ACLS course</button>
+      </section>
       <div className="modes" role="radiogroup" aria-label="Mode">
         {MODES.map(([id, name, text]) => (
           <button key={id} role="radio" aria-checked={mode === id} className="mode" onClick={() => set({ mode: id })}><strong>{name}</strong><span>{text}</span></button>
@@ -40,7 +46,7 @@ export function Menu() {
         </div>
       </section>
       <footer className="menu-foot">
-        <button className="btn main" onClick={go}>{circuit ? "Enter candidate details" : "Start"}</button>
+        <button className="btn main" onClick={go}>{circuit ? "Go to the circuit" : "Start"}</button>
         <p>For training only. Follow your own site protocols and medical director when treating real patients.</p>
       </footer>
     </main>
@@ -48,19 +54,20 @@ export function Menu() {
 }
 
 export function CircuitSetup() {
-  const [name, setName] = useState("");
-  const [staffId, setStaffId] = useState("");
+  const user = useAccount((g) => g.user);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [diving, setDiving] = useState(false);
-  const ready = name.trim() && staffId.trim();
+  const start = async (e) => { e.preventDefault(); setBusy(true); setError(""); try { await startCircuit(diving); } catch (x) { setError(x.message); setBusy(false); } };
+  if (!user) return <Account />;
   return (
     <main className="sheet-wrap">
-      <form className="sheet" onSubmit={(e) => { e.preventDefault(); if (ready) startCircuit({ name: name.trim(), staffId: staffId.trim(), diving }); }}>
-        <h1>Candidate details</h1>
-        <p>You get one minute to read before each station. There is no pause, no hints and no second attempt. Leaving the page ends the circuit.</p>
-        <label>Full name<input value={name} maxLength={80} autoComplete="off" autoFocus onChange={(e) => setName(e.target.value)} /></label>
-        <label>Staff ID<input value={staffId} maxLength={40} autoComplete="off" onChange={(e) => setStaffId(e.target.value)} /></label>
+      <form className="sheet" onSubmit={start}>
+        <h1>Practical circuit</h1>
+        <p className="lead">{user.name}, staff ID {user.staffId}</p>
+        <p>You get one minute to read before each station. There is no pause, no hints and no second attempt. Leaving the page ends the circuit. Pass every station to earn your certificate.</p>
         <label className="check"><input type="checkbox" checked={diving} onChange={(e) => setDiving(e.target.checked)} />Add the diving station</label>
-        <div className="row"><button type="button" className="btn quiet" onClick={goMenu}>Back</button><button className="btn main" disabled={!ready}>Start the circuit</button></div>
+        <div className="row"><button type="button" className="btn quiet" onClick={goMenu}>Back</button><button className="btn main" disabled={busy}>Start the circuit</button></div>{error && <p className="failure" role="alert">{error}</p>}
       </form>
     </main>
   );
@@ -72,8 +79,10 @@ export function Records() {
   return (
     <main className="sheet-wrap">
       <div className="sheet wide">
-        <h1>Past results</h1>
-        <p>These are kept in this browser only. Export them to keep a copy or share them.</p>
+        <h1>My results</h1>
+        <MyResults />
+        <h2 className="gap">On this device</h2>
+        <p>Practice runs, and everything else finished in this browser. Export them to keep a copy.</p>
         {list.length === 0 ? <p className="empty">No results yet. Finish a scenario and it will appear here.</p> : (
           <div className="scroll-x"><table>
             <thead><tr><th>Date</th><th>What</th><th>Candidate</th><th>Score</th><th>Result</th></tr></thead>

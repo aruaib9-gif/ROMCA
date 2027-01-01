@@ -9,6 +9,7 @@ export const touch = () => window.matchMedia("(pointer: coarse)").matches || nav
 export function use(near) {
   const g = useGame.getState();
   if (!near) return;
+  if (g.sim.acls) { useGame.setState({ panel: near.kind, notice: null, ...(near.kind === "team" ? { mate: near.id } : {}) }); return; }
   if (g.sim.scenario.tasksOnly) { openPanel("task", { taskId: g.taskId || g.sim.scenario.tasks[0].id }); return; }
   if (near.kind === "patient") { selectPatient(g.sim, near.id); openPanel("patient"); } else openPanel(near.kind, near.kind === "team" ? { mate: near.id } : {});
 }

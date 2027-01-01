@@ -113,10 +113,10 @@ export const s3 = {
   advice: "The topside doctor agrees the airway is at risk. An anaesthetist will come with the helicopter to intubate early.",
   unsafe: (ev) => (ev.id === "oxygen" && ev.params.dose === "none" ? "Oxygen was withheld from a patient with probable carbon monoxide poisoning. The probe reads falsely normal." : ev.id === "fluid" && ev.params.volume === "70kg" ? "That volume is far more than this burn needs." : null),
   targets: (p, s) => ({ rr: [p.oxygen === "nrb15" ? 20 : 30, 1], pain: [s.events.some((e) => e.id === "drug" && !e.failed && ["morphine", "ketamine"].includes(e.params.drug)) ? 3 : 8, 1], hr: [104, 0.5] }),
-  tasks: [{ id: "burn", label: "Burn fluid calculation", intro: "Use 4 mL x weight in kg x % burned for the first 24 hours. Give half in the first 8 hours from the time of the burn.", questions: [
+  tasks: [{ id: "burn", label: "Burn fluid calculation", intro: "Use 2 mL x weight in kg x % burned for the first 24 hours. Give half in the first 8 hours from the time of the burn.", questions: [
     { id: "area", q: "What percentage of the body is burned?", unit: "%", answer: 20, tol: 0.5, explain: "Front of the chest 9% + one whole arm 9% + two palms 2% = 20%." },
-    { id: "day", q: "How much Hartmann's in the first 24 hours?", unit: "mL", answer: 5600, tol: 1, explain: "4 x 70 x 20 = 5600 mL." },
-    { id: "rate", q: "What hourly rate for the first 8 hours?", unit: "mL/h", answer: 350, tol: 1, explain: "Half of 5600 is 2800 mL. 2800 / 8 = 350 mL/h." },
+    { id: "day", q: "How much Hartmann's in the first 24 hours?", unit: "mL", answer: 2800, tol: 1, explain: "2 x 70 x 20 = 2800 mL." },
+    { id: "rate", q: "What hourly rate for the first 8 hours?", unit: "mL/h", answer: 175, tol: 1, explain: "Half of 2800 is 1400 mL. 1400 / 8 = 175 mL/h." },
   ] }],
   checklist: [
     { id: "airway", text: "Look for signs of airway burns", pts: 10, critical: true, limit: 60, done: (q) => q.did("airway") },
@@ -137,7 +137,7 @@ export const s3 = {
     "A hoarse voice, soot and singed nasal hair after an enclosed fire mean the airway may close. Sit her up, prepare the equipment and call for help before it swells.",
     "Give 15 L/min of oxygen straight away. A pulse oximeter reads carbon monoxide as oxygen, so 99% is not reassuring.",
     "Cool the burn with running water for 20 minutes while keeping the rest of her warm. Never use ice. Then lay cling film lengthways: do not wrap it around.",
-    "Fluid: 4 x 70 x 20 = 5600 mL in 24 hours, half in the first 8 hours, so 350 mL/h. Adjust it to urine output.",
+    "Fluid: 2 x 70 x 20 = 2800 mL in 24 hours, half in the first 8 hours from the burn, so 175 mL/h. Adjust it to a urine output of 0.5 mL/kg/h, which is 35 mL/h for her.",
   ],
 };
 
@@ -200,20 +200,20 @@ export const s5 = {
     { id: "read", text: "Read it correctly: inferior STEMI", pts: 10, critical: true, limit: 660, done: (q) => q.did("ecgRead", { dx: "inferior" }) },
     { id: "history", text: "Ask about allergies, medicines and bleeding", pts: 5, done: (q) => q.did("history") },
     { id: "aspirin", text: "Aspirin 300 mg to chew", pts: 10, critical: true, limit: 780, done: (q) => q.drug("aspirin", { min: 300, max: 300 })[0] },
-    { id: "clopidogrel", text: "Clopidogrel 300 to 600 mg", pts: 5, done: (q) => q.drug("clopidogrel", { min: 300, max: 600 })[0] },
     { id: "defib", text: "Defibrillator at the bedside, pads on", pts: 5, done: (q) => q.asked("defib") },
-    { id: "air", text: "No oxygen needed while SpO2 is 94% or more", pts: 5, done: (q) => q.did("oxygen", { dose: "none" }) },
+    { id: "air", text: "No oxygen needed unless SpO2 is under 90%", pts: 5, done: (q) => q.did("oxygen", { dose: "none" }) },
     { id: "access", text: "IV access", pts: 5, done: (q) => q.access() },
     { id: "fluid", text: "250 mL fluid bolus for the low pressure", pts: 5, done: (q) => q.did("fluid", { volume: 250 }) },
     { id: "pain", text: "Small dose of IV morphine, 1 to 5 mg", pts: 5, done: (q) => q.drug("morphine", { min: 1, max: 5 })[0] },
     { id: "topside", text: "Call the topside doctor about reperfusion", pts: 5, done: (q) => q.did("telemed") },
+    { id: "clopidogrel", text: "On that advice: clopidogrel 300 to 600 mg", pts: 5, done: (q) => { const call = q.did("telemed"); return call && q.drug("clopidogrel", { min: 300, max: 600 }).find((e) => e.t > call.t); } },
     { id: "medevac", text: "Priority 1 evacuation", pts: 10, critical: true, limit: 1200, done: (q) => q.did("medevac", { priority: "p1" }) },
   ],
-  advice: "The topside doctor confirms an inferior STEMI and will discuss clot-busting treatment with the cardiologist. No GTN.",
+  advice: "The topside doctor confirms an inferior STEMI and will discuss clot-busting treatment with the cardiologist. Give clopidogrel 300 mg as the second antiplatelet. No GTN.",
   model: [
     "ST elevation in II, III and aVF with a slow pulse, low pressure and clear lungs suggests an inferior heart attack involving the right side. GTN could cause collapse, and he also took sildenafil.",
     "Speak up clearly when a suggestion is unsafe: say stop, say why and say what to do instead.",
-    "Give aspirin 300 mg to chew, add clopidogrel, and keep the defibrillator attached. Oxygen is not needed at 96%.",
+    "Give aspirin 300 mg to chew, keep the defibrillator attached, and add clopidogrel when the topside doctor advises it. Oxygen is only needed if SpO2 falls under 90%.",
     "Give 250 mL of fluid and reassess. Time matters: call the topside doctor about reperfusion and evacuate immediately.",
   ],
 };

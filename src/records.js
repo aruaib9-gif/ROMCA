@@ -1,4 +1,4 @@
-// Results stay in this browser. Nothing is sent anywhere.
+// Results kept in this browser. Assessments are also sent to the account (see account.js).
 const KEY = "field-er.records.v1";
 export function loadRecords() {
   try { const list = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(list) ? list : []; } catch { return []; }

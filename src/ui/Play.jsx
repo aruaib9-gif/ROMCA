@@ -4,9 +4,10 @@ import { clockSpeed, cprQuality, end, nextItem, patient } from "../engine/sim.js
 import { clock } from "../engine/score.js";
 import { READING_SECS } from "../scenarios/index.js";
 import { drawTrace, ecgAt, readings } from "../monitor.js";
-import { beep, unlockSound } from "../sound.js";
+import { beep, play as playSound, unlockSound } from "../sound.js";
 import { DrugPanel, PatientPanel, TaskPanel, TeamPanel } from "./Panels.jsx";
-import { goTo, keys, look, touch, use } from "../controls.js";
+import { goTo, keys, touch, use } from "../controls.js";
+import { useLook } from "./useLook.js";
 
 export function Briefing() {
   const sim = useGame((g) => g.sim);
@@ -84,7 +85,6 @@ export function Play() {
   useGame((g) => `${g.panel}${g.paused}${g.muted}${g.near?.label}${g.notice}`);
   const [ending, setEnding] = useState(false);
   const training = mode === "training";
-  const stage = useRef();
   const joy = touch();
 
   useEffect(() => {
@@ -111,29 +111,7 @@ export function Play() {
   }, []);
   useEffect(() => { if (panel) keys.clear(); }, [panel]);
 
-  // Look: pointer lock where it exists, dragging everywhere else.
-  const drag = useRef(null);
-  const press = useRef(null); // a touch that has not moved is a tap on something
-  const onUp = (e) => {
-    const p = press.current;
-    if (p && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 14) goTo.tap = [e.clientX, e.clientY];
-    drag.current = press.current = null;
-  };
-  const onDown = (e) => {
-    unlockSound();
-    if (document.pointerLockElement) { use(useGame.getState().near); return; }
-    drag.current = [e.clientX, e.clientY];
-    press.current = e.pointerType === "mouse" ? null : [e.clientX, e.clientY];
-    if (e.pointerType === "mouse") { try { stage.current.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
-  };
-  const onMove = (e) => {
-    if (document.pointerLockElement) { look.dx += e.movementX; look.dy += e.movementY; return; }
-    if (!drag.current) return;
-    look.dx -= (e.clientX - drag.current[0]) * 1.8;
-    look.dy -= (e.clientY - drag.current[1]) * 1.8;
-    drag.current = [e.clientX, e.clientY];
-  };
-
+  const { stage, handlers } = useLook();
   if (!s) return null;
   const sc = s.scenario;
   const Panel = panel && PANELS[panel];
@@ -142,13 +120,13 @@ export function Play() {
   const hold = (code) => ({ onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); keys.add(code); }, onPointerUp: () => keys.delete(code), onPointerCancel: () => keys.delete(code) });
   return (
     <div className={`play${panel ? " has-panel" : ""}`}>
-      <div className="stage" ref={stage} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = press.current = null; }} onPointerLeave={() => { drag.current = null; }} />
+      <div className="stage" ref={stage} {...handlers} />
       <header className="hud">
         <div className="hud-title"><span className={`chip ${mode}`}>{training ? "Training" : circuit ? `Station ${circuit.i + 1} of ${circuit.stations.length}` : "Assessment"}</span><strong>{sc.unscored ? sc.title : `${sc.code}: ${sc.title}`}</strong></div>
         {!sc.tasksOnly && <Vitals s={s} />}
         <div className="hud-right">
           <span className={s.busy ? "clock fast" : "clock"} role="timer" aria-label="Scenario time">{clock(s.t)}</span>
-          <button className="btn small" aria-pressed={muted} onClick={() => useGame.setState({ muted: !muted })}>{muted ? "Sound off" : "Sound on"}</button>
+          <button className="btn small" aria-pressed={muted} onClick={() => { useGame.setState({ muted: !muted }); if (muted) unlockSound().then(() => playSound("good")); }}>{muted ? "Sound off" : "Sound on"}</button>
           {training ? <button className="btn small" onClick={togglePause}>Pause</button> : <button className="btn small" onClick={() => setEnding(true)}>Finish</button>}
         </div>
       </header>

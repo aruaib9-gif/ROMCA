@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { calculate, drugDanger, expectedVolume, DRUGS } from "../src/engine/drugs.js";
 import { createSim, cprQuality, perform, assign, nextItem } from "../src/engine/sim.js";
 import { circuitResult, clock } from "../src/engine/score.js";
+import { ecgAt, readings } from "../src/monitor.js";
 import { SCENARIO } from "../src/scenarios/index.js";
 import { pass, play, settle } from "./play.js";
 
@@ -83,4 +84,17 @@ test("an assessment screen cannot tell a safe treatment from a dangerous one", (
   assert.equal(Boolean(bad.result.open), false);
   assert.equal(play("s2", [["do", "breathing"]]).result.open, true);
   assert.equal(play("s5", [["do", "ecg"], ["do", "ecgRead", { dx: "normal" }]]).result.open, false);
+});
+
+test("the monitor shows an irregular beat in atrial fibrillation and tall T waves in high potassium", () => {
+  const gaps = (id) => {
+    const p = createSim(SCENARIO[id]).patients[0];
+    const beats = [];
+    for (let t = 0; t < 20; t += 0.005) if (ecgAt(t, p) > 0.85 && ecgAt(t, p) >= ecgAt(t - 0.005, p) && ecgAt(t, p) > ecgAt(t + 0.005, p)) beats.push(t);
+    const d = beats.slice(1).map((b, i) => b - beats[i]);
+    return Math.max(...d) / Math.min(...d);
+  };
+  assert.ok(gaps("s20") > 1.3);
+  assert.ok(gaps("s15") < 1.1);
+  assert.equal(readings(createSim(SCENARIO.s20).patients[0], true).rhythm, "Irregular");
 });

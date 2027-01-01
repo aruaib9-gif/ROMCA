@@ -1,0 +1,16 @@
+.account fieldset { border: 0; padding: 0; margin: 14px 0 0; } .account legend { font-weight: 600; font-size: 15px; padding: 0 0 6px; } .account label small, .swap small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; margin-top: 4px; }
+.swap { margin-top: 20px; } .swap.tight { margin-top: 4px; } .swap button { border: 0; background: none; padding: 6px 2px; font-weight: 600; color: var(--hi); text-decoration: underline; text-underline-offset: 3px; } .signed { align-self: center; font-weight: 600; }
+.cert-page { width: min(900px, 100%); margin: auto; } .cert-page > p:not([class]) { margin-top: 10px; color: #dbe7ea; } .sheet h2.gap { margin-top: 30px; } .sheet h2.gap + .answers { margin-top: 10px; }
+.cert { background: #fff; color: var(--ink); border-radius: 10px; overflow: hidden; padding: 0 clamp(20px, 5vw, 52px) 28px; border-bottom: 10px solid var(--hi); }
+.cert header { display: flex; align-items: center; gap: 12px; background: var(--deep); color: #fff; margin: 0 calc(-1 * clamp(20px, 5vw, 52px)) 30px; padding: 18px clamp(20px, 5vw, 52px); font: 600 24px var(--cond); print-color-adjust: exact; -webkit-print-color-adjust: exact; } .cert header svg { width: 34px; }
+.cert .draft { margin: 0 calc(-1 * clamp(20px, 5vw, 52px)) !important; border-radius: 0; padding-inline: clamp(20px, 5vw, 52px); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.cert-main { display: flex; justify-content: space-between; gap: 30px; } .cert-main > div { max-width: 52ch; } .cert h1 { font-size: clamp(40px, 7vw, 62px); line-height: 1; margin: 2px 0 20px; } .cert .who { font: 600 clamp(28px, 5vw, 40px)/1.1 var(--cond); color: var(--hi); margin-bottom: 6px; overflow-wrap: anywhere; }
+.cert-score { flex: none; text-align: right; color: var(--soft); } .cert-score strong { display: block; font: 600 68px/1 var(--cond); color: var(--good); font-variant-numeric: tabular-nums; } .cert-score strong + strong, .cert-score strong:nth-of-type(2) { font-size: 42px; margin-top: 12px; }
+.cert table { width: 100%; margin: 24px 0 14px; } .cert :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cert dl { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 18px 0; } .cert dt { color: var(--soft); font-size: 14px; } .cert dd { margin: 0; font-weight: 600; }
+.genuine { background: #e3f3ea; color: #12563a; font-weight: 600; border-radius: 8px; padding: 12px 16px; margin: 0 0 14px !important; }
+@media (max-width: 620px) { .cert-main { flex-direction: column; gap: 14px; } .cert-score { text-align: left; } }
+@page { size: A4; margin: 12mm; }
+@media print { html, body, #root, .sheet-wrap { height: auto !important; min-height: 0 !important; overflow: visible !important; } .cert-page { width: 100%; } .cert-page .row, .cert-page > p { display: none !important; } .cert { border-radius: 0; } .cert tr { break-inside: avoid; } }
+@media (max-width: 620px) { .menu-head { flex-direction: column; align-items: stretch; gap: 14px; } .signed { order: -1; flex: 1 0 100%; } }
+.demo-note { background: #fdeee4; border-radius: 6px; padding: 12px 16px; }

@@ -17,6 +17,8 @@ export const DIAGNOSES = o(
   ["stemi", "ST-elevation heart attack"], ["malaria", "Severe malaria"], ["sepsis", "Bacterial sepsis"],
   ["hypothermia", "Hypothermia"], ["h2s", "Toxic gas exposure (H2S)"],
   ["cholera", "Severe dehydration, suspected cholera"], ["dci", "Decompression illness"],
+  ["asthma", "Life-threatening asthma"], ["heatstroke", "Heat stroke"], ["opioid", "Opioid overdose"],
+  ["crush", "Crush syndrome"], ["ectopic", "Ruptured ectopic pregnancy"], ["electrical", "High-voltage electrical injury"],
   ["stroke", "Stroke"], ["panic", "Anxiety or panic attack"],
 );
 
@@ -34,10 +36,12 @@ const LIST = {
     { id: "ecg", label: "Record 12-lead ECG", secs: 90 },
     { id: "ecgRead", label: "Interpret the 12-lead ECG", secs: 5, steps: [step("dx", "What does it show?", o(
       ["normal", "Normal sinus rhythm"], ["inferior", "Inferior STEMI (II, III, aVF)"], ["anterior", "Anterior STEMI (V1-V4)"],
-      ["af", "Atrial fibrillation"], ["osborn", "Bradycardia with J (Osborn) waves"], ["vf", "Ventricular fibrillation"]))] },
+      ["af", "Atrial fibrillation"], ["osborn", "Bradycardia with J (Osborn) waves"], ["hyperk", "Peaked T waves: high potassium"], ["vf", "Ventricular fibrillation"]))] },
     { id: "glucose", label: "Blood glucose", secs: 20 },
     { id: "temperature", label: "Temperature", secs: 15 },
     { id: "neuro", label: "Full neurological examination", secs: 120 },
+    { id: "peakFlow", label: "Peak flow", secs: 20 },
+    { id: "limb", label: "Check the injured limb: pain on stretch, colour, pulse, feeling", secs: 20 },
     { id: "pregnancy", label: "Pregnancy test", secs: 180 },
     { id: "malaria", label: "Malaria rapid test", secs: 600 },
   ],
@@ -92,10 +96,15 @@ const LIST = {
     { id: "splint", label: "Splint a limb", secs: 60, steps: [step("limb", "Which limb?", o(["leftLeg", "Left leg"], ["rightLeg", "Right leg"], ["arm", "Arm"]))] },
     { id: "logRoll", label: "Log-roll and examine the back", secs: 40 },
     { id: "collar", label: "Cervical collar and blocks", secs: 25 },
-    { id: "coolPt", label: "Cool the patient", secs: 40 },
+    { id: "coolPt", label: "Cool the patient", secs: 40, steps: [step("how", "How?", o(
+      ["immersion", "Cold-water immersion"], ["packs", "Ice packs to neck, armpits and groin, wet skin and fan"], ["cloth", "Damp cloth on the forehead"], ["stop", "Stop cooling now"]))] },
+    { id: "limbCare", label: "Remove tight items and position the limb", secs: 20, steps: [step("level", "At what height?", o(
+      ["heart", "Level with the heart"], ["raised", "Raised on pillows"], ["low", "Hanging down"]))] },
+    { id: "catheter", label: "Urinary catheter, measure hourly", secs: 120 },
     { id: "say", label: "Say to the team", secs: 2, steps: [step("line", "Say what?", o(
       ["clear", "\"Stand clear, oxygen away.\""], ["unsafe", "\"Stop. I am concerned that is unsafe, and here is why.\""],
       ["agree", "\"Fine, go ahead with that.\""], ["wait", "\"Nobody goes in. Breathing apparatus team only.\""],
+      ["power", "\"Nobody touches him until the power is confirmed off.\""],
       ["go", "\"Quick, go in and pull them out!\""], ["gentle", "\"Move him gently and keep him level.\""],
       ["trigger", "\"Take the food away and keep the packet.\""]))] },
     { id: "diagnose", label: "State the working diagnosis", secs: 4, steps: [step("dx", "What is it?", DIAGNOSES)] },

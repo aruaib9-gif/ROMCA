@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SCENARIOS, SCENARIO, circuitStations } from "../src/scenarios/index.js";
 import { createSim, tick } from "../src/engine/sim.js";
+import { drugDanger } from "../src/engine/drugs.js";
 import { play, pass } from "./play.js";
 import { SOLUTIONS } from "./solutions.js";
 
@@ -44,6 +45,12 @@ const unsafe = {
   s12: ["telling the supervisor", [["answer", "talk", "boss", 0]]],
   s13: ["glucose 5% for resuscitation", [["do", "iv"], ["do", "fluid", { type: "glucose5", volume: "30kg" }]]],
   s14: ["nitrous oxide after a dive", [["drug", "nitrous", 1, { route: "inhaled" }]]],
+  s15: ["bagging an asthmatic fast", [["do", "ventilate", { rate: "25" }]]],
+  s16: ["a blanket in heat stroke", [["do", "say", { line: "agree" }]]],
+  s17: ["leaving him alone after naloxone", [["answer", "after", "observe", 0]]],
+  s18: ["a tourniquet with no bleeding", [["do", "tourniquet", { limb: "leftLeg", place: "high" }]]],
+  s19: ["a litre of clear fluid in internal bleeding", [["do", "iv"], ["do", "fluid", { type: "hartmann", volume: 1000 }]]],
+  s20: ["touching a casualty who may be live", [["do", "checkResponse"]]],
 };
 for (const [id, [name, steps]] of Object.entries(unsafe)) {
   test(`${SCENARIO[id].code}: ${name} is a critical safety failure`, () => {
@@ -64,6 +71,35 @@ test("an untreated arrest ends in death; untreated bleeding leads to arrest", ()
 
 test("S9: the wrong warming stops the heart", () => {
   assert.equal(play("s9", unsafe.s9[1]).patients[0].arrest.rhythm, "VF");
+});
+
+test("S17: bagging without naloxone keeps him alive; neither lets him arrest", () => {
+  const bagged = play("s17", [["do", "headTilt"], ["do", "ventilate", { rate: "10" }], ["pass", 900]]);
+  assert.equal(bagged.patients[0].arrest, null);
+  const left = createSim(SCENARIO.s17);
+  pass(left, 560);
+  assert.ok(left.patients[0].arrest);
+});
+
+test("S16: cooling for too long or stopping too soon does not count", () => {
+  const stop = (secs) => play("s16", [["do", "coolPt", { how: "immersion" }], ["pass", secs], ["do", "coolPt", { how: "stop" }]]).summary.items.find((i) => i.id === "stop").status;
+  assert.equal(stop(120), "missed");
+  assert.equal(stop(620), "done");
+  assert.equal(stop(1500), "missed");
+});
+
+test("S18: untreated high potassium stops the heart, and calcium counts only after the call", () => {
+  const s = createSim(SCENARIO.s18);
+  pass(s, 2450);
+  assert.equal(s.patients[0].arrest.rhythm, "VF");
+  assert.equal(play("s18", [["drug", "calcium", 1]]).summary.items.find((i) => i.id === "calcium").status, "missed");
+});
+
+test("GTN follows the manual: allowed above 90 systolic, unsafe at 90 or below", () => {
+  const d = { drug: "gtn", vial: 0, dose: 400, volume: 1, route: "sublingual" };
+  const at = (sbp) => drugDanger({ v: { gcs: 15, sbp }, flags: {} }, d);
+  assert.equal(at(95), null);
+  assert.match(at(90), /GTN/);
 });
 
 test("circuit stations exist, eight plus diving", () => {

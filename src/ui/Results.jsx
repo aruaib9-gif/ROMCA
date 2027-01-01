@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { deliver } from "../account.js";
+import { workOf } from "../engine/work.js";
+import { showCertificate } from "./Account.jsx";
 import { goMenu, nextStation, openBriefing, saveDebrief, useGame } from "../store.js";
 import { circuitResult, clock } from "../engine/score.js";
 import { SCENARIOS, SCENARIO } from "../scenarios/index.js";
@@ -63,12 +66,16 @@ export function StationDone() {
 
 export function CircuitResult() {
   const c = useGame((g) => g.circuit);
+  const [error, setError] = useState("");
+  const send = () => { setError(""); deliver("circuit/finish", { id: c.id, stations: c.results.map(workOf) }).then((sent) => useGame.setState((g) => (g.circuit?.id === c.id ? { circuit: { ...g.circuit, sent } } : {})), (e) => setError(e.message)); };
+  useEffect(() => { if (!c.sent) send(); }, []);
   const total = circuitResult(c.results);
   return (
     <main className="sheet-wrap"><div className="sheet wide">
       <div className="result-head"><div><p className="kicker">Practical circuit, {new Date().toLocaleDateString("en-GB", { dateStyle: "long" })}</p><h1>{c.name}</h1><p>Staff ID {c.staffId}</p></div><div className={`score ${total.pass ? "pass" : "fail"}`}><strong>{total.percent}%</strong><span>{total.pass ? "Passed" : `${total.passed} of ${total.stations} stations passed`}</span></div></div>
+      <div role="status">{c.sent ? <p>{c.sent.demo ? (c.sent.certificate ? "Saved in this browser. Your sample certificate is ready." : "Saved in this browser. Pass every station to earn a certificate.") : c.sent.certificate ? "Saved to your account. Your certificate is ready." : "Saved to your account. Pass every station to earn your certificate."}</p> : error ? <p className="failure"><b>This result is not in your account yet.</b>{error} <button className="btn small" onClick={send}>Try again</button></p> : <p>Saving to your account...</p>}</div>
       {c.results.map((r) => <details key={r.scenario} className="station"><summary><b>{SCENARIO[r.scenario].title}</b><span>{r.percent}%</span><em className={r.pass ? "pass" : "fail"}>{r.level}</em></summary>{r.failures.map((f, i) => <p key={i} className="failure"><b>Critical safety failure at {clock(f.t)}: {f.text}</b>{f.why}</p>)}<Marks r={r} /></details>)}
-      <div className="row"><button className="btn main" onClick={goMenu}>Return to menu</button><button className="btn quiet" onClick={() => { document.querySelectorAll("details").forEach((d) => { d.open = true; }); window.print(); }}>Print</button></div>
+      <div className="row">{c.sent?.certificate && <button className="btn main" onClick={() => showCertificate(c.sent.certificate, "circuitResult")}>Open my certificate</button>}<button className={`btn ${c.sent?.certificate ? "" : "main"}`} onClick={goMenu}>Return to menu</button><button className="btn quiet" onClick={() => { document.querySelectorAll("details").forEach((d) => { d.open = true; }); window.print(); }}>Print</button></div>
     </div></main>
   );
 }

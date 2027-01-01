@@ -1,12 +1,14 @@
 import { create } from "zustand";
-import { createSim, tick } from "./engine/sim.js";
+import { cprQuality, createSim, tick } from "./engine/sim.js";
 import { circuitResult } from "./engine/score.js";
 import { SCENARIO, circuitStations } from "./scenarios/index.js";
-import { play as playSound } from "./sound.js";
+import { compressions, play as playSound } from "./sound.js";
 import { saveRecord, updateRecord } from "./records.js";
+import { call, deliver, me } from "./account.js";
+import { workOf } from "./engine/work.js";
 
 export const useGame = create(() => ({
-  screen: "menu", mode: "training", scenarioId: "free", sim: null, v: 0, panel: null, paused: false, muted: false,
+  screen: "home", mode: "training", scenarioId: "free", sim: null, v: 0, panel: null, paused: false, muted: false,
   circuit: null, notice: null, recordId: null, taskId: null, near: null, mate: "ngozi", locked: false,
 }));
 const set = useGame.setState;
@@ -20,9 +22,12 @@ export function begin() {
   const { sim } = get();
   set({ screen: "play", panel: sim.scenario.tasksOnly ? "task" : null, taskId: sim.scenario.tasksOnly ? sim.scenario.tasks[0].id : null });
 }
-export function startCircuit(candidate) {
-  const stations = circuitStations(candidate.diving);
-  set({ circuit: { ...candidate, stations, i: 0, results: [] } });
+/** The account keeps every circuit that is started, finished or not. */
+export async function startCircuit(diving) {
+  const { id } = await call("POST", "circuit/start", { diving });
+  const { name, staffId } = me();
+  const stations = circuitStations(diving);
+  set({ circuit: { id, name, staffId, diving, stations, i: 0, results: [] } });
   openBriefing(stations[0], "circuit");
 }
 export function nextStation() {
@@ -49,6 +54,7 @@ export const togglePause = () => { if (get().mode === "training" && get().screen
 /** Runs an engine call that returns a refusal message or null. */
 export function attempt(fn) {
   const message = fn(get().sim);
+  if (!get().muted) playSound(message ? "no" : "done");
   set((g) => ({ notice: message || null, v: g.v + 1 }));
   flush();
   return !message;
@@ -65,6 +71,7 @@ function flush() {
     document.exitPointerLock?.();
     if (circuit) set({ circuit: { ...circuit, results: [...circuit.results, sim.summary] } });
     const recordId = circuit || sim.scenario.unscored ? null : saveRecord({ kind: "scenario", ...slim(sim.summary) });
+    if (recordId && mode === "assessment" && me()) deliver("results", { id: recordId, work: workOf(sim.summary) }).catch(() => {});
     set({ screen: circuit ? "stationDone" : "results", panel: null, recordId });
   }
 }
@@ -80,6 +87,7 @@ export function step() {
   if (g.screen !== "play" || g.paused || !g.sim) return;
   if (g.mode === "training") dt = Math.min(dt, 0.3);
   while (dt > 0 && !g.sim.ended) { const d = Math.min(dt, 0.25); tick(g.sim, d); dt -= d; }
+  if (!g.muted && !g.sim.ended) compressions(cprQuality(g.sim)?.rate, now);
   flush();
   if (now - shown > 100) { shown = now; bump(); }
 }
