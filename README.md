@@ -59,7 +59,7 @@ Simulation-based ROMCA training and assessment. This is not an American Heart As
 
 ## Accounts and certificates
 
-Practice needs no account. Assessments, the practical circuit and the ACLS course do. Passing every circuit station, or every ACLS stage, gives a certificate with the scores. Anyone can check one at `/certificate/<number>`.
+Practice needs no account. Assessments, the practical circuit and the ACLS course do. Passing every circuit station, or every ACLS stage, gives a certificate with the scores. Each one has a QR code that opens `/certificate/<number>`, where anyone can check it.
 
 - `src/app/` has the Next.js pages and the one API route. `src/server/` has the API: `api.js` (every call), `auth.js` (passwords and sessions), `marking.js` (marks the work again) and `db.js`.
 - `src/account.js` and `src/ui/Account.jsx` are the browser side.

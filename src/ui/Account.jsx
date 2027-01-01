@@ -64,7 +64,7 @@ export function CertificateScreen() {
   const [copied, setCopied] = useState("");
   const link = `${location.origin}/certificate/${cert.no}`;
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied("Link copied"); } catch { setCopied(link); } };
-  return <main className="sheet-wrap"><div className="cert-page"><Certificate cert={cert} /><div className="row"><button className="btn main" onClick={() => window.print()}>Print or save as PDF</button>{!cert.demo && <button className="btn" onClick={copy}>Copy the link</button>}<button className="btn quiet" onClick={() => useGame.setState({ screen: back })}>Back</button></div><p role="status">{cert.demo ? "This is a sample from the demo. It cannot be checked online." : copied || "Anyone with the link can check that this certificate is real."}</p></div></main>;
+  return <main className="sheet-wrap"><div className="cert-page"><Certificate cert={cert} site={location.origin} /><div className="row"><button className="btn main" onClick={() => window.print()}>Print or save as PDF</button>{!cert.demo && <button className="btn" onClick={copy}>Copy the link</button>}<button className="btn quiet" onClick={() => useGame.setState({ screen: back })}>Back</button></div><p role="status">{cert.demo ? "This is a sample from the demo. Its QR code opens a page that says so." : copied || "Anyone with the link can check that this certificate is real."}</p></div></main>;
 }
 
 const when = (x) => new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });

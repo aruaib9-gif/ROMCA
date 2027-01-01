@@ -9,8 +9,11 @@
 .cert table { width: 100%; margin: 24px 0 14px; } .cert :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .cert dl { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 18px 0; } .cert dt { color: var(--soft); font-size: 14px; } .cert dd { margin: 0; font-weight: 600; }
 .genuine { background: #e3f3ea; color: #12563a; font-weight: 600; border-radius: 8px; padding: 12px 16px; margin: 0 0 14px !important; }
-@media (max-width: 620px) { .cert-main { flex-direction: column; gap: 14px; } .cert-score { text-align: left; } }
+.cert-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px 34px; margin: 18px 0; } .cert-foot dl { margin: 0; align-content: flex-start; }
+.cert-check { flex: none; width: 190px; } .cert-check p { font-size: 13px; line-height: 1.35; color: var(--soft); margin: 4px 0 0; overflow-wrap: anywhere; } .cert-check b { display: block; color: var(--ink); } .qr { display: block; width: 132px; height: 132px; margin: -8px 0 0 -14px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@media (max-width: 620px) { .cert-foot { flex-direction: column; } .cert-check { width: 100%; } .qr { width: 160px; height: 160px; } .cert-main { flex-direction: column; gap: 14px; } .cert-score { text-align: left; } }
 @page { size: A4; margin: 12mm; }
-@media print { html, body, #root, .sheet-wrap { height: auto !important; min-height: 0 !important; overflow: visible !important; } .cert-page { width: 100%; } .cert-page .row, .cert-page > p { display: none !important; } .cert { border-radius: 0; } .cert tr { break-inside: avoid; } }
+@media print { html, body, #root, .sheet-wrap { height: auto !important; min-height: 0 !important; overflow: visible !important; } .cert-page { width: 100%; } .cert-page .row, .cert-page > p { display: none !important; } .cert { border-radius: 0; } .cert tr, .cert-foot { break-inside: avoid; } }
 @media (max-width: 620px) { .menu-head { flex-direction: column; align-items: stretch; gap: 14px; } .signed { order: -1; flex: 1 0 100%; } }
 .demo-note { background: #fdeee4; border-radius: 6px; padding: 12px 16px; }
+a.btn:not(.main) { color: var(--ink); text-decoration: none; } a.btn.main { text-decoration: none; }
