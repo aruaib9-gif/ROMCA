@@ -4,7 +4,7 @@ import { compressions, play as playSound } from "../sound.js";
 import { cprQuality, createCode, tick } from "./engine.js";
 import { CASE } from "./cases.js";
 import { MODULE } from "./content.js";
-import { closePending, finishAttempt, finishCheck, megaFix, newLearner, pickMegacode, stamp, startAttempt } from "./course.js";
+import { closePending, finishAttempt, finishCheck, megaFix, newLearner, pickMegacode, reopenPage, stamp, startAttempt } from "./course.js";
 import { call, me } from "../account.js";
 
 /** record: the course of the person who is signed in. instructor: the name of an instructor who is signed in here too. */
@@ -15,6 +15,16 @@ export const learner = () => get().record;
 /** Changes the record, keeps a copy on this device and sends it to the account. */
 export function update(fn) { const c = learner(); if (!c) return; fn(c); stamp(c); changes += 1; copy(); set((g) => ({ v: g.v + 1 })); clearTimeout(timer); timer = setTimeout(send, 1200); }
 
+// The open page is kept for this tab, so that a refresh comes back to it.
+const PAGE_KEY = "field-er.acls-page.v1";
+useAcls.subscribe((g, old) => { if (g.owner && g.record && (g.page !== old.page || g.args !== old.args)) try { sessionStorage.setItem(PAGE_KEY, JSON.stringify({ owner: g.owner, page: g.page, args: g.args })); } catch { /* a refresh will open the course home */ } });
+let first = true;
+function keptPage(owner) {
+  if (!first) return { page: "home", args: {} };
+  first = false;
+  try { const k = JSON.parse(sessionStorage.getItem(PAGE_KEY)); if (k?.owner === owner) return reopenPage(k.page, k.args || {}); } catch { /* open the course home */ }
+  return { page: "home", args: {} };
+}
 const key = () => `field-er.acls.v2.${get().owner}`;
 let rev = 0;
 let changes = 0; // edits the server does not have yet
@@ -33,7 +43,7 @@ export async function loadCourse() {
   changes = unsent ? mine.changes : 0;
   const record = (unsent ? mine.record : d.record) || newLearner({ ...user, date: new Date().toISOString() });
   closePending(record);
-  set({ record, instructor: d.instructor, problem: "", page: "home", args: {} });
+  set({ record, instructor: d.instructor, problem: "", ...keptPage(user.id) });
   if (unsent) send();
 }
 /** Sends the record. Only one send runs at a time. */

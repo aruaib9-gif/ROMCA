@@ -26,6 +26,12 @@ export function createSim(scenario, mode = "training") {
   return s;
 }
 
+/** A running case as plain data, and back. Only the scenario's own functions are left out. */
+export const freeze = (s) => ({ ...s, scenario: s.scenario.id, patients: s.patients.map(({ findingsFn, ...p }) => p) });
+export function thaw(data, scenario) {
+  return { ...data, scenario, patients: data.patients.map((p) => ({ ...p, findingsFn: scenario.patients.find((x) => x.id === p.id)?.findings || {} })) };
+}
+
 function stripFns(p) {
   const { findings, ...rest } = p;
   return rest;

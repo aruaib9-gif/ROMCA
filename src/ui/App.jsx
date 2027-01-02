@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, useEffect } from "react";
 import { step, useGame } from "../store.js";
 import { checkAccount, useAccount } from "../account.js";
 import { listenForSound } from "../sound.js";
+import { keepPage, restorePage } from "../resume.js";
 import { Account, CertificateScreen } from "./Account.jsx";
 import { Landing } from "../landing/Landing.jsx";
 import { Menu, CircuitSetup, Records } from "./Menu.jsx";
@@ -10,6 +11,7 @@ import { CircuitResult, Debrief, Results, StationDone } from "./Results.jsx";
 
 const World = lazy(() => import("../three/World.jsx"));
 const Acls = lazy(() => import("../acls/ui/Acls.jsx"));
+restorePage();
 const wait = <main className="sheet-wrap"><p className="nogl">Loading the course...</p></main>;
 function AclsScreen() {
   const user = useAccount((g) => g.user);
@@ -31,6 +33,7 @@ export default function App() {
   const inCircuit = useGame((g) => Boolean(g.circuit) && g.screen !== "circuitResult");
   useEffect(() => { checkAccount(); }, []);
   useEffect(listenForSound, []);
+  useEffect(keepPage, []);
   useEffect(() => { const id = setInterval(step, 33); return () => clearInterval(id); }, []);
   useEffect(() => {
     if (!inCircuit) return undefined;

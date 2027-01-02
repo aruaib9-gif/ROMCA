@@ -18,6 +18,12 @@ const part = () => ({ attempts: [], extra: 0, fix: [] });
 const now = () => new Date().toISOString();
 
 export const moduleDone = (c, id) => Boolean(c.modules[id]?.checkAt);
+/** Where a refresh leads. A case or station that was running starts again from its first page. */
+export function reopenPage(page, args) {
+  if (page === "station") return { page: "skills", args: {} };
+  if (page === "code" || page === "brief") return args.ctx?.kind === "mega" ? { page: "megaIntro", args: {} } : { page: "brief", args };
+  return { page, args };
+}
 export const moduleOpen = (c, id) => { const i = MODULES.findIndex((m) => m.id === id); return stageOpen(c, "learn") && (c.unlocked || i === 0 || moduleDone(c, MODULES[i - 1].id)); };
 export const practiceCount = (c) => Object.values(c.practice).reduce((a, b) => a + b, 0);
 /** passed, ready, retake, fix (modules to repeat) or instructor (no attempts left). */

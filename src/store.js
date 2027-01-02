@@ -78,6 +78,8 @@ function flush() {
 
 let last = 0;
 let shown = 0;
+/** After a refresh, counts the time since the page closed. */
+export const resumeClock = (at) => { last = performance.now() - Math.max(0, Date.now() - at); };
 /** Moves the clock. Practice pauses with a hidden tab; assessments do not. */
 export function step() {
   const now = performance.now();
