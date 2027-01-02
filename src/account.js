@@ -12,7 +12,7 @@ export async function call(method, path, body) {
   try {
     r = await fetch(`/api/${path}`, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body) });
     data = await r.json();
-  } catch { throw Object.assign(new Error("Field ER could not be reached. Check your connection, then try again."), { status: 0 }); }
+  } catch { throw Object.assign(new Error("ROMCA Training could not be reached. Check your connection, then try again."), { status: 0 }); }
   const demo = r.status === 503 && data.demo === true;
   if (demo !== useAccount.getState().demo) set({ demo });
   if (demo) try { return (await import("./demo.js")).demoCall(method, path, body); } catch (e) { if (e.status === 401) set({ user: null }); throw e; }

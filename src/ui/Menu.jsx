@@ -25,7 +25,7 @@ export function Menu() {
   return (
     <main className="menu">
       <header className="menu-head">
-        <div><h1>Field ER</h1><p>Practise emergency care for remote sites, camps and rigs.</p></div>
+        <div><h1>ROMCA Field ER</h1><p>Practise emergency care for remote sites, camps and rigs.</p></div>
         <div className="row flat"><button className="btn quiet" onClick={() => set({ screen: "home" })}>Home</button><button className="btn quiet" onClick={() => set({ screen: "records" })}>My results</button><Who /></div>
       </header>
       <section className="acls-banner">

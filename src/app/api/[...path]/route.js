@@ -14,7 +14,7 @@ async function run(request, { params }) {
   if (request.method !== "GET") {
     // Only this site's own pages may change anything.
     const origin = request.headers.get("origin");
-    if (!origin || URL.parse(origin)?.host !== request.headers.get("host") || !request.headers.get("content-type")?.startsWith("application/json")) return json(403, { error: "This request did not come from Field ER." });
+    if (!origin || URL.parse(origin)?.host !== request.headers.get("host") || !request.headers.get("content-type")?.startsWith("application/json")) return json(403, { error: "This request did not come from ROMCA Training." });
     const text = await request.text();
     if (text.length > MAX) return json(413, { error: "That is too large to save." });
     try { body = JSON.parse(text); } catch { return json(400, { error: "That request could not be read." }); }

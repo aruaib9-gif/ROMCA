@@ -25,7 +25,7 @@ export function Account() {
     try { await join(mode, mode === "signin" ? { email: f.email, password: f.password } : mode === "reset" ? { token: reset, password: f.password } : f); } catch (x) { setError(x.message); setBusy(false); }
   };
   const swap = (to) => { setMode(to); setError(""); setSent(""); };
-  if (sent) return <main className="sheet-wrap"><div className="sheet account" role="status"><h1>Check your email</h1><p>If {sent} has a Field ER account, a reset link is on its way. It works once, for one hour.</p><p>Nothing after a few minutes? Look in your spam folder, and check the address is right.</p><div className="row"><button className="btn main" onClick={() => swap("signin")}>Back to sign in</button><button className="btn quiet" onClick={() => swap("forgot")}>Try another email</button></div></div></main>;
+  if (sent) return <main className="sheet-wrap"><div className="sheet account" role="status"><h1>Check your email</h1><p>If {sent} has a ROMCA Training account, a reset link is on its way. It works once, for one hour.</p><p>Nothing after a few minutes? Look in your spam folder, and check the address is right.</p><div className="row"><button className="btn main" onClick={() => swap("signin")}>Back to sign in</button><button className="btn quiet" onClick={() => swap("forgot")}>Try another email</button></div></div></main>;
   return (
     <main className="sheet-wrap"><form className="sheet account" onSubmit={send}>
       <h1>{{ signin: "Sign in", signup: "Create your account", reset: "Choose a new password", forgot: "Forgot your password?" }[mode]}</h1>

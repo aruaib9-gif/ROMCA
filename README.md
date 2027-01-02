@@ -1,4 +1,6 @@
-# Field ER
+# ROMCA Training
+
+Remote Offshore Medical Competence Assessment Training. It has two sections: **ROMCA Field ER**, the emergency cases and practical circuit, and **ROMCA ACLS**, the cardiac life support course.
 
 A 3D, first-person emergency room for practising care at remote sites, camps and rigs. It runs in a web browser. It is a Next.js app: the game, its API and the certificate pages are one project, with MongoDB for accounts and results.
 

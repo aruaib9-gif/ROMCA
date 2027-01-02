@@ -45,8 +45,8 @@ function Hero() {
   }, [at]);
   return (
     <section className="lp-hero" aria-label="Welcome"><div className="lp-card">
-      <p className="lp-kicker">Emergency care, far from a hospital</p>
-      <h1 className="lp-word">Field ER</h1>
+      <p className="lp-kicker">Remote Offshore Medical Competence Assessment Training</p>
+      <h1 className="lp-word" aria-label="ROMCA Training">ROMCA</h1>
       <div className="lp-figure">
         <div className="lp-arch">{LOOKS.map(([name, img], i) => <img key={name} className={i === at ? "on" : ""} src={pic(img)} alt="" />)}</div>
         <Rays side="l" /><Rays side="r" />
@@ -60,14 +60,14 @@ function Hero() {
 }
 function Header() {
   const [menu, setMenu] = useState(false);
-  const links = [["about", "About"], ["cases", "Cases"], ["acls", "ACLS"], ["modes", "Modes"], ["questions", "Questions"]];
+  const links = [["about", "About"], ["cases", "Field ER"], ["acls", "ACLS"], ["modes", "Modes"], ["questions", "Questions"]];
   const user = useAccount((g) => g.user);
   const go = (id) => { setMenu(false); jump(id); };
   return (
     <header className={`lp-head ${menu ? "open" : ""}`}>
       <nav aria-label="Page">{links.map(([id, l]) => <button key={id} onClick={() => go(id)}>{l}</button>)}<button onClick={() => open({ screen: user ? "records" : "account" })}>{user ? "My results" : "Sign in"}</button></nav>
-      <button className="lp-brand" aria-label="Field ER, back to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span><Mark /></span><strong>Field ER</strong></button>
-      <div><button className="lp-pill" onClick={acls}>ACLS course</button><button className="lp-menu" aria-expanded={menu} aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}><i /><i /></button></div>
+      <button className="lp-brand" aria-label="ROMCA Training, back to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span><Mark /></span><strong>ROMCA Training</strong></button>
+      <div><button className="lp-pill" onClick={acls}>ACLS<span> course</span></button><button className="lp-menu" aria-expanded={menu} aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}><i /><i /></button></div>
     </header>
   );
 }
@@ -84,7 +84,7 @@ function Cases() {
   const move = (n) => track.current.scrollTo({ left: n * page(), behavior: "smooth" });
   return (
     <section className="lp-sec mist" id="cases"><div className="lp-wrap">
-      <div className="lp-row"><div><Tag>{scored} emergencies</Tag><Title lines={["Each one starts", "*without warning*"]} /></div><p data-in className="lp-up">From a collapse in the waiting room to two workers down in a tank. Pick one and the clock starts.</p></div></div>
+      <div className="lp-row"><div><Tag>ROMCA Field ER</Tag><Title lines={["Each one starts", "*without warning*"]} /></div><p data-in className="lp-up">From a collapse in the waiting room to two workers down in a tank. Pick one and the clock starts.</p></div></div>
       <div className="lp-track lp-wrap" ref={track} onScroll={sync}>{SHOWN.map((id, i) => { const s = SCENARIO[id]; return <button key={id} className="lp-case lp-up" data-in style={{ "--d": `${Math.min(i, 3) * 100}ms` }} onClick={() => { unlockSound(); openBriefing(id, "training"); }}><span className="shot"><img src={pic(`s-${id}`)} alt="" loading="lazy" /></span><span className="text"><strong>{s.title}</strong><small>{s.domain}</small><Dot /></span></button>; })}</div>
       <div className="lp-wrap lp-controls"><div aria-hidden="true">{Array.from({ length: pages }, (_, i) => <i key={i} className={i === at ? "on" : ""} />)}</div><div><button aria-label="Previous cases" disabled={at === 0} onClick={() => move(at - 1)}><Arrow /></button><button aria-label="More cases" disabled={at === pages - 1} onClick={() => move(at + 1)}><Arrow /></button></div></div>
     </section>
@@ -99,7 +99,12 @@ const MODES = [
   ["Practical circuit", "Eight stations, one after another.", "t-team", () => open({ screen: "menu", mode: "circuit" })],
   ["ROMCA ACLS", "The full cardiac life support course.", "t-cpr", acls],
 ];
+const PARTS = [
+  ["ROMCA Field ER", `${scored} emergencies at remote sites, with training, assessments and a practical circuit.`, "s-s2", play],
+  ["ROMCA ACLS", "Advanced cardiac life support: eight stages, from a first check to a megacode.", "t-cpr", acls],
+];
 const FAQ = [
+  ["What are the two sections?", "ROMCA Field ER covers emergencies at remote sites, from injuries and burns to gas and heat. ROMCA ACLS is a full course in advanced cardiac life support. One account works for both, and each gives its own certificate."],
   ["Does it work on a phone?", "Yes. Every action has a button on the screen. A laptop or tablet gives you more room for the monitor and the team."],
   ["Is this an American Heart Association course?", "No. ROMCA ACLS follows the AHA 2025 guidelines, but it is simulation-based ROMCA training and assessment. It is not an American Heart Association ACLS provider card."],
   ["Does it replace hands-on practice?", "No. A screen cannot measure how deep you press or how you hold a mask. An instructor still needs to check those skills on a manikin."],
@@ -122,12 +127,14 @@ export function Landing() {
       <main>
         <Hero />
         <section className="lp-sec mist lp-after" id="about"><div className="lp-wrap lp-two">
-          <div><Tag>About Field ER</Tag><Title lines={["Practise the emergency", "*before it happens*"]} />
-            <p className="lp-big lp-up" data-in>A 3D emergency room for nurses, doctors and paramedics on remote sites, camps and rigs.</p>
-            <p className="lp-up" data-in>Examine the patient, give medicines in real doses and direct your team. The patient gets better or worse depending on what you do.</p>
+          <div><Tag>About ROMCA Training</Tag><Title lines={["Practise the emergency", "*before it happens*"]} />
+            <p className="lp-big lp-up" data-in>Remote Offshore Medical Competence Assessment Training, for nurses, doctors and paramedics on remote sites, camps and rigs.</p>
+            <p className="lp-up" data-in>You work in a 3D emergency room. Examine the patient, give medicines in real doses and direct your team. The patient gets better or worse depending on what you do.</p>
             <div className="lp-up" data-in><Btn tone="deep" onClick={play}>Choose a case</Btn></div></div>
           <div className="lp-photo"><svg className="lp-draw lp-hook" data-in viewBox="0 0 130 90" aria-hidden="true"><path d="M6 22C40 2 96 2 108 34c8 24-22 40-50 34" /><path d="M76 50L56 68l24 14" /></svg><div className="lp-arch"><img data-slow src={pic("rigclose")} alt="An offshore platform in open sea" loading="lazy" /></div><div className="lp-round"><img src={pic("t-dr")} alt="Dr Tunde, a team member in the game" loading="lazy" /></div></div>
         </div></section>
+        <section className="lp-sec mist lp-parts" id="sections"><div className="lp-wrap"><div className="lp-mid"><Tag>Two sections</Tag><Title lines={["Choose where", "to *start*"]} /></div>
+          <div className="lp-tall two">{PARTS.map(([h, p, img, go], i) => <button key={h} className="lp-up" data-in style={{ "--d": `${i * 100}ms` }} onClick={go}><img src={pic(img)} alt="" loading="lazy" /><span><strong>{h}</strong><small>{p}</small><Dot /></span></button>)}</div></div></section>
         <Cases />
         <section className="lp-sec white" id="acls"><Curve color="var(--bg)" /><div className="lp-wrap lp-mid"><Tag>ROMCA ACLS</Tag><Title lines={["Your team does", "what you *say*"]} /><p className="lp-big lp-up" data-in>Lead a four-person team through a cardiac arrest. Nobody moves until you give them a job.</p></div>
           <div className="lp-stage"><svg className="lp-rope" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 360C220 120 420 420 640 240S1000 40 1260 220" /></svg>
@@ -150,9 +157,9 @@ export function Landing() {
           <div className="lp-faq">{FAQ.map(([q, a], i) => <div key={q} className={faq === i ? "open" : ""}><h3><button aria-expanded={faq === i} onClick={() => setFaq(faq === i ? -1 : i)}>{q}<i aria-hidden="true" /></button></h3><div inert={faq !== i}><p>{a}</p></div></div>)}</div>
         </div></section>
       </main>
-      <footer className="lp-foot"><div className="lp-wrap"><div className="lp-row"><Title lines={["Ready when", "*you are*"]} /><div className="lp-two-btn"><Btn onClick={play}>Start playing</Btn><Btn tone="line" onClick={acls}>ACLS course</Btn></div></div>
+      <footer className="lp-foot"><div className="lp-wrap"><div className="lp-row"><Title lines={["Ready when", "*you are*"]} /><div className="lp-two-btn"><Btn onClick={play}>Field ER</Btn><Btn tone="line" onClick={acls}>ACLS course</Btn></div></div>
         <div className="lp-small"><p>For training only. Follow your own site protocols and medical director when treating real patients.</p><p>Simulation-based ROMCA training and assessment. This is not an American Heart Association ACLS provider card.</p></div></div>
-        <p className="lp-ghost" aria-hidden="true">Field ER</p></footer>
+        <p className="lp-ghost" aria-hidden="true">ROMCA</p></footer>
     </div>
   );
 }

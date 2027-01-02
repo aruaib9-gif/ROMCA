@@ -2,7 +2,7 @@ import { Qr } from "./Qr.jsx";
 // Shown in the game and on the public page that checks a certificate, so it has no state.
 const day = (x) => new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const TITLE = { circuit: "Practical circuit", acls: "ROMCA ACLS" };
-const ABOUT = { circuit: "has passed every station of the Field ER practical circuit in emergency care for remote sites.", acls: "has completed the ROMCA ACLS course, aligned with the AHA 2025 guidelines, and passed every assessment." };
+const ABOUT = { circuit: "has passed every station of the ROMCA Field ER practical circuit in emergency care for remote sites.", acls: "has completed the ROMCA ACLS course, aligned with the AHA 2025 guidelines, and passed every assessment." };
 /** site: the address of this site, which the QR code opens to check the certificate. */
 export function Certificate({ cert: c, site }) {
   return (
